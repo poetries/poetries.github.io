@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+
+
+  <html class="dark page-post">
+
+
+<head>
+  <meta charset="utf-8">
+  
+  <title>别再给 Claude Code 分角色了，实测耗时翻倍、贵 2.4 倍 | 程序员Poetry&#39;s Blog</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+  
+    <meta name="keywords" content="Claude Code,AI 编程,Agent,多 Agent," />
+  
+
+  <meta name="description" content="Anthropic 公开了内部 4.3 万个 Agent 的规模化报告，14 个测试里「软件构建」是最难靠加 Agent 提速的一类。这篇把报告里 3 个能直接用的结论讲清楚，再用 Claude Code 把同一份需求按单会话、按模块并行、按产品开发测试接力各跑两轮：分角色接力耗时约 2 倍、花费约 2.4 倍，正确率">
+<meta property="og:type" content="article">
+<meta property="og:title" content="别再给 Claude Code 分角色了，实测耗时翻倍、贵 2.4 倍">
+<meta property="og:url" content="http://blog.poetries.top/2026/12/16/claude-code-agent-roles-vs-threads/index.html">
+<meta property="og:site_name" content="程序员Poetry&#39;s Blog">
+<meta property="og:description" content="Anthropic 公开了内部 4.3 万个 Agent 的规模化报告，14 个测试里「软件构建」是最难靠加 Agent 提速的一类。这篇把报告里 3 个能直接用的结论讲清楚，再用 Claude Code 把同一份需求按单会话、按模块并行、按产品开发测试接力各跑两轮：分角色接力耗时约 2 倍、花费约 2.4 倍，正确率">
+<meta property="og:locale">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/3e197ad53deec1cc.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/2da37d0754ea8776.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/76e52708d1a78860.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/d3b2953930b2eae1.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/d9d50123f48a6049.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/1c104d38c2f662ea.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/81ed1bfcf86ea346.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/a74959f2f7311330.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/a0c3d0de5f1da8d2.jpg">
+<meta property="article:published_time" content="2026-12-16T04:41:45.000Z">
+<meta property="article:modified_time" content="2026-12-16T04:43:15.530Z">
+<meta property="article:author" content="Poetry">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="AI 编程">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="多 Agent">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://s.poetries.top/uploads/2026/12/3e197ad53deec1cc.jpg">
+
+  
+
+  
+    <link rel="icon" href="/images/logo.webp">
+  
+
+  <link href="/css/styles.css?v=c114cbeddx" rel="stylesheet">
+<link href="/css/other.css?v=c114cbeddx" rel="stylesheet">
+
+
+  
+    
+<link rel="stylesheet" href="/css/personal-style.css">
+
+  
+
+  
+
+  
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "//hm.baidu.com/hm.js?5081f3afc8d94338e79d319c8b632b31";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+  
+  <script type="text/javascript">
+	(function(){
+	    var bp = document.createElement('script');
+	    var curProtocol = window.location.protocol.split(':')[0];
+	    if (curProtocol === 'https') {
+	        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+	    }
+	    else {
+	        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+	    }
+	    var s = document.getElementsByTagName("script")[0];
+	    s.parentNode.insertBefore(bp, s);
+	})();
+  </script>
+
+
+
+  
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <link rel="stylesheet" href="//cdn.bootcss.com/font-awesome/4.3.0/css/font-awesome.min.css">
+  
+
+  <!-- 聊天系统 -->
+  
+    
+   <link type="text/css" rel="stylesheet" href="/renxi/default.css">
+   <style>
+      #modal {
+        position: static !important;
+      }
+      .filter {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #fe5757;
+        animation: colorChange 30s ease-in-out infinite;
+        animation-fill-mode: both;
+        mix-blend-mode: overlay;
+      }
+  
+      @keyframes colorChange {
+        0%, 100% {
+            opacity: 0;
+        }
+        50% {
+            opacity: .9;
+        }
+      }
+   </style>
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="程序员Poetry's Blog" type="application/atom+xml">
+</head>
+
+<body>
+  
+  
+    <span id="toolbox-mobile" class="toolbox-mobile">导航</span>
+  
+
+  <div class="post-header CENTER">
+   
+  <div class="toolbox">
+    <a class="toolbox-entry" href="/">
+      <span class="toolbox-entry-text">导航</span>
+      <i class="icon-angle-down"></i>
+      <i class="icon-home"></i>
+    </a>
+    <ul class="list-toolbox">
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/archives/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            博客
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/categories/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            分类
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/tags/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            标签
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/search/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            搜索
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/link/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            友链
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/about/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            关于
+          </a>
+        </li>
+      
+    </ul>
+  </div>
+
+
+</div>
+
+
+  <div id="toc" class="toc-article">
+    <strong class="toc-title">文章目录<i class="iconfont toc-title" style="display:inline-block;color:#87998d;width:20px;height:20px;">&#xf004b;</i></strong>
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E7%9C%8B%E6%8A%A5%E5%91%8A%E6%B5%8B%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">先看报告测了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%A0-Agent-%E8%83%BD%E5%BF%AB%E5%A4%9A%E5%B0%91%EF%BC%8C%E7%9C%8B%E4%B8%80%E4%B8%AA%E6%95%B0"><span class="toc-text">加 Agent 能快多少，看一个数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%A0%E4%BA%BA%E4%B8%BB%E8%A6%81%E5%8A%A0%E9%80%9F%E7%9A%84%E6%98%AF%E6%94%B6%E5%B0%BE"><span class="toc-text">加人主要加速的是收尾</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8D%A2%E4%B8%AA%E5%BC%BA%E6%A8%A1%E5%9E%8B%EF%BC%8C%E5%BE%80%E5%BE%80%E6%AF%94%E5%8A%A0%E4%BA%BA%E6%9B%B4%E5%80%BC"><span class="toc-text">换个强模型，往往比加人更值</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%8C%E4%B8%80%E4%BB%BD%E9%9C%80%E6%B1%82%EF%BC%8C%E4%B8%89%E7%A7%8D%E5%88%86%E5%B7%A5%E5%90%84%E8%B7%91%E4%B8%A4%E8%BD%AE"><span class="toc-text">同一份需求，三种分工各跑两轮</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B9%B6%E8%A1%8C%E6%9C%80%E6%80%95%E7%9A%84%E4%B8%8D%E6%98%AF%E6%85%A2%EF%BC%8C%E6%98%AF%E6%82%84%E6%82%84%E4%B8%A2%E4%BB%A3%E7%A0%81"><span class="toc-text">并行最怕的不是慢，是悄悄丢代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E4%B8%AA%E6%8C%89%E7%BA%BF%E7%B4%A2%E5%B9%B6%E8%A1%8C%E7%9A%84%E8%84%9A%E6%9C%AC"><span class="toc-text">一个按线索并行的脚本</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E7%AB%AF%E4%BB%BB%E5%8A%A1%E6%8B%86%E4%B8%8D%E6%8B%86%EF%BC%8C%E5%AF%B9%E7%85%A7%E8%BF%99%E5%BC%A0%E8%A1%A8"><span class="toc-text">前端任务拆不拆，对照这张表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-text">最后</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-text">参考</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E5%9C%A8%E6%9C%80%E5%90%8E"><span class="toc-text">写在最后</span></a></li></ol>
+  </div>
+  
+
+
+
+
+<div class="content content-post CENTER">
+   <!-- canvas 彩带 -->
+<canvas id="evanyou" width="1302" height="678" style="position: fixed;width: 100%;height: 100%;top: 0;left:0;z-index:-1;"></canvas>
+
+<div class="qrcode_container">
+  <a href="https://feinterview.poetries.top/" target="_blank" class="fe-guide-card">
+    <span class="fe-guide-badge">NEW</span>
+    <div class="fe-guide-card-inner">
+      <div class="fe-guide-icon">🚀</div>
+      <h4>前端系统进阶指南</h4>
+      <p class="fe-guide-desc">系统化学习前端知识</p>
+      <div class="fe-guide-arrow">→</div>
+    </div>
+  </a>
+  <div class="tencent_code">
+    <h4>关注公众号</h4> 
+    <img src="/images/gongzhonghao.webp" alt="公众号：前端进阶之旅">
+  </div> 
+</div>
+
+<article id="post-claude-code-agent-roles-vs-threads" class="article article-type-post" itemprop="blogPost">
+  <header class="article-header" style="position:relative;">
+    <h1 class="post-title">别再给 Claude Code 分角色了，实测耗时翻倍、贵 2.4 倍</h1>
+
+    <div class="article-meta">
+      <span>
+        <i class="icon-calendar"></i>
+        <span>2026.12.16</span>
+      </span>
+
+      
+        <span class="article-author">
+          <i class="icon-user"></i>
+          <span>Poetry</span>
+        </span>
+      
+
+      
+  <span class="article-category">
+    <i class="icon-list"></i>
+    <a class="article-category-link" href="/categories/Front-End/">Front-End</a>
+  </span>
+
+
+
+      
+
+      
+      <i class="fa fa-eye"></i> 
+        <span id="busuanzi_container_page_pv">
+           &nbsp热度 <span id="busuanzi_value_page_pv">
+           <i class="fa fa-spinner fa-spin"></i></span>℃
+        </span>
+      
+      
+       
+          <span class="post-count">
+            <i class="fa fa-file-word-o"></i>&nbsp
+            <span>字数统计 6.1k字</span>
+          </span>
+
+          <span class="post-count">
+            <i class="fa fa-columns"></i>&nbsp
+            <span>阅读时长 24分</span>
+          </span>
+      
+      
+    </div>
+
+    <i class="iconfont" id="toc-eye" style="display:inline-block;color:#b36619;position:absolute;top:20px;right:-11px;cursor:pointer;
+    font-size: 24px;">&#xe61c;</i>
+
+  </header>
+
+  <div class="article-content">
+    
+      <div id="container">
+        <blockquote>
+<p>文章首发于: <a href="https://feinterview.poetries.top/blog/claude-code-agent-roles-vs-threads">https://feinterview.poetries.top/blog/claude-code-agent-roles-vs-threads</a></p>
+</blockquote>
+<p>你要是也这么干过，这篇大概率能帮你省点额度。给 <code>Claude Code</code> 配三个子 Agent，一个叫产品经理，一个叫前端开发，一个叫测试，再写一段「产品先出需求、开发照着写、测试兜底」的流程。看着像一个小团队，跑起来热热闹闹。</p>
+<p>然后发现，活没快多少，额度掉得飞快。</p>
+<p>12 月 15 日，Anthropic 发了一份报告，讲他们内部同时跑着约 4.3 万个 Agent 之后，到底什么时候加 Agent 真能提速。里面有一张图对写代码的人不太友好，14 个内部测试里，「软件构建」这一类是最难靠加 Agent 提速的。</p>
+<p>我顺手在本机做了个对照。同一份需求，让 <code>Claude Code</code> 按三种方式各跑两轮，一个会话做完、按模块拆成 3 个会话并行、按产品开发测试三个角色接力。</p>
+<p>先说结论。按模块并行，两轮都是 21 秒，比单会话快 2 到 2.5 倍，花费是单会话的 1.8 到 2 倍。按角色接力，耗时是单会话的 1.9 到 2.1 倍，花费是单会话的 2.4 到 2.5 倍，隐藏测试的结果和单会话一模一样，一个 bug 都没多抓到。</p>
+<p>要说清楚的是，报告本身没有测过「分角色」，它给的是一个衡量加 Agent 能快多少的系数，和「什么样的任务好拆」的证据。「分角色更慢」这条是我自己的小样本实测，两份材料指向同一个方向。</p>
+<p>这篇把报告里 3 个前端能直接用的结论讲清楚，再给你一个按线索并行的脚本、一张「这个任务该不该拆」的判断表。这里说的「线索」，指一块能独立做完的活，有自己的文件、自己的验收标准，做的时候不用等别人，比如一个页面、一个模块、一个目录的排查。</p>
+<h2 id="先看报告测了什么"><a href="#先看报告测了什么" class="headerlink" title="先看报告测了什么"></a>先看报告测了什么</h2><p>这份报告出自 Anthropic Institute，作者是 Zhengdong Wang，Marina Favaro 和 Jack Clark 给研究方向。数据有两部分，一部分是 8 个月的内部使用记录，一部分是专门设计的对照实验。</p>
+<p>几个规模数字放在这里。</p>
+<ul>
+<li>2026 年 10 月，内部最常用的 Agent 平台上同时在跑约 43,000 个 Agent，公司员工约 5,300 人；</li>
+<li>研究团队员工一天里同时开的 Agent，中位数是 10 个左右，3 月份还只有 3 个；</li>
+<li>在 10 个以上 Agent 组成的团队里干活的 Agent，占比从 3 月的 1% 涨到 10 月的 72%。</li>
+</ul>
+<p><img src="https://s.poetries.top/uploads/2026/12/3e197ad53deec1cc.jpg" alt="Anthropic 报告的一页摘要，Agent 小时数相对 2025 年秋涨了约 500 倍，员工只涨了 2.7 倍"></p>
+<p>但报告自己也泼了冷水，消息量和代码量「几乎肯定高估了」Agent 带来的生产力提升，还举了一个团队一天发出 61,435 次权限请求、又专门加了 11 个 Agent 处理这些「文书」的例子。X 上有人转这份报告时，专门摘出来的也正是这两句。</p>
+<p>所以别被 4.3 万这个数带跑。对写代码的人有用的，是下面几条。</p>
+<h2 id="加-Agent-能快多少，看一个数"><a href="#加-Agent-能快多少，看一个数" class="headerlink" title="加 Agent 能快多少，看一个数"></a>加 Agent 能快多少，看一个数</h2><p>报告给了一个指标，叫团队扩展系数（team scaling factor，下面简称 λ）。意思很简单，人数变成 k 倍，速度变成 k 的 λ 次方倍。</p>
+<p>λ 等于 1，就是 2 倍的人 2 倍的速度，理想情况。λ 等于 0，加人完全没用。报告里举的例子，20 个 Agent 做一件事大约是 5 个 Agent 的 2 倍快，人数 4 倍、速度 2 倍，λ 大约 0.5。</p>
+<p>这个数可以自己算，我写了个小脚本，顺带列出不同 λ 下开 N 个会话大概能快多少。</p>
+<figure class="highlight javascript"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 团队扩展系数 λ：k 倍的人数，快 k^λ 倍（公式来自 Anthropic 报告）</span></span><br><span class="line"><span class="comment">// 用法：node lambda.mjs &lt;小队人数&gt; &lt;小队耗时&gt; &lt;大队人数&gt; &lt;大队耗时&gt;</span></span><br><span class="line"><span class="keyword">const</span> [n1, t1, n2, t2] = process.<span class="property">argv</span>.<span class="title function_">slice</span>(<span class="number">2</span>).<span class="title function_">map</span>(<span class="title class_">Number</span>)</span><br><span class="line"><span class="keyword">const</span> k = n2 / n1</span><br><span class="line"><span class="keyword">const</span> speedup = t1 / t2</span><br><span class="line"><span class="keyword">const</span> lambda = <span class="title class_">Math</span>.<span class="title function_">log</span>(speedup) / <span class="title class_">Math</span>.<span class="title function_">log</span>(k)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`人数 ×<span class="subst">$&#123;k&#125;</span>，快 <span class="subst">$&#123;speedup.toFixed(<span class="number">2</span>)&#125;</span> 倍，λ ≈ <span class="subst">$&#123;lambda.toFixed(<span class="number">2</span>)&#125;</span>`</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment">// 反过来用：按某个 λ，开 N 个会话预计能快多少</span></span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> l <span class="keyword">of</span> [<span class="number">0.38</span>, <span class="number">0.5</span>, <span class="number">0.69</span>, <span class="number">0.91</span>]) &#123;</span><br><span class="line">  <span class="keyword">const</span> row = [<span class="number">2</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">10</span>].<span class="title function_">map</span>(<span class="function">(<span class="params">n</span>) =&gt;</span> <span class="string">`<span class="subst">$&#123;n&#125;</span> 个 <span class="subst">$&#123;<span class="built_in">Math</span>.pow(n, l).toFixed(<span class="number">1</span>)&#125;</span>x`</span>).<span class="title function_">join</span>(<span class="string">&#x27;  &#x27;</span>)</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`λ=<span class="subst">$&#123;l&#125;</span>  <span class="subst">$&#123;row&#125;</span>`</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">$ node lambda.mjs 1 43 3 21</span><br><span class="line">人数 ×3，快 2.05 倍，λ ≈ 0.65</span><br><span class="line">λ=0.38  2 个 1.3x  3 个 1.5x  5 个 1.8x  10 个 2.4x</span><br><span class="line">λ=0.5  2 个 1.4x  3 个 1.7x  5 个 2.2x  10 个 3.2x</span><br><span class="line">λ=0.69  2 个 1.6x  3 个 2.1x  5 个 3.0x  10 个 4.9x</span><br><span class="line">λ=0.91  2 个 1.9x  3 个 2.7x  5 个 4.3x  10 个 8.1x</span><br></pre></td></tr></table></figure>
+
+<p>第一行是我后面实测的数据反算出来的，先放着。看下面四行就够了，λ 只有 0.38 的任务，开 10 个会话才快 2.4 倍，账单却是 10 份。</p>
+<p>那写代码的 λ 是多少？报告里 14 个测试分了 5 个领域，看这张图。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/2da37d0754ea8776.jpg" alt="报告 Figure 10，14 个测试按领域排的团队扩展系数，软件构建 4 个任务是 0.69、0.59、0.51、0.38"></p>
+<p>数学证明 0.90 和 0.87，视觉音频最高到 0.91，软件构建 4 个任务是 0.69、0.59、0.51、0.38。全场最低的 0.38 就在软件构建里。报告说这张图从上到下「大致是从最好拆到最难拆」。</p>
+<p>写代码为什么难拆？报告正文给了一个很具体的对比。在代码库里互不相关的位置找同一类 bug，这种活能拆得很干净，4 倍的 Agent 基本就是 4 倍的速度。换成别的任务，多出来的 Agent 会重复干活、各试各的冲突思路，或者把时间花在互相协调上。</p>
+<p><strong>能不能加速，看的是任务能不能拆成互不重叠的线索，不是你给 Agent 起了几个职位名。</strong></p>
+<h2 id="加人主要加速的是收尾"><a href="#加人主要加速的是收尾" class="headerlink" title="加人主要加速的是收尾"></a>加人主要加速的是收尾</h2><p>第二个结论更反直觉。报告让 10 个、30 个、100 个 Agent 做同样的 14 个任务，人少的跑得久一点，保证总的 Agent 工时一样（10 个跑 180 小时，100 个跑 18 小时）。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/76e52708d1a78860.jpg" alt="报告 Figure 11，左边按时间、右边按输出 token，100 个 Agent 到 50% 快 4.2 倍、到 95% 快 10 倍"></p>
+<p>结果是，100 个 Agent 达到 50% 的分数，比 10 个快大约 4 倍，输出 token 是 10 个的约 2.5 倍。达到 95% 时，快了大约 10 倍，输出 token 只是 10 个的 1.14 倍。</p>
+<p>前半段贵，后半段划算。报告的解释是每个任务开头都有一段启动期，读任务、分工、打地基，这段时间人再多也快不了。启动期过了，大团队才能同时铺开很多块，优势越拉越大。</p>
+<!-- 插图位，手绘知识卡，装修队比喻。左边「开工前」，量房、出图、定水电走向，10 个工人站着等；右边「开工后」，每个房间各一个工人同时刷墙。图上文字，启动期、加人没用、铺开后才快 -->
+
+<p>翻译成前端日常就是，一个任务本身只要十分钟，你拆给 3 个会话，大部分时间都花在每个会话各自读一遍项目上了。</p>
+<p>这一点我在实测里看得很清楚。每开一个新的 <code>Claude Code</code> 会话，开局都要先写入约 2.7 万到 3.4 万 token 的上下文（系统提示、工具说明、项目配置，按缓存写入计费），这笔钱跟你的任务大小无关。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/d3b2953930b2eae1.jpg" alt="实测里每个会话的 usage，B1 到 B3 每个开局缓存写入都在 2.7 万 token 上下，三个会话输出 token 加起来和单会话差不多"></p>
+<p>按模块并行的 3 个会话，输出 token 加起来和单会话几乎一样（6267 对 5958），花费却是单会话的 1.97 倍（0.417 美元对 0.212 美元），多出来的其实就是这三份开局成本。有位开发者在 dev.to 上抱怨子 Agent「每次调用都在花钱重新解释你的项目」，说的就是这件事。</p>
+<h2 id="换个强模型，往往比加人更值"><a href="#换个强模型，往往比加人更值" class="headerlink" title="换个强模型，往往比加人更值"></a>换个强模型，往往比加人更值</h2><p>第三个结论，报告在一个「把一次模型训练步骤提速」的任务上做了对照。同样 4 个 Agent，只换底下的模型。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/d9d50123f48a6049.png" alt="报告 Figure 12，4 个 Agent 的团队，Opus 4.8 只做到 1.08 倍，Opus 5 约 1.4 倍，Opus 5.5 约 2.2 倍"></p>
+<p>Opus 4.8 那组几乎没做出东西，只有一个小改动快了 1.08 倍。Opus 5 那组调了参数，快了约 1.4 倍，代码基本没动。Opus 5.5 那组重写了大段代码，快了约 2.2 倍。</p>
+<p>更扎心的是另一组数字，1 个 Opus 5 是 1.2 倍，4 个 Opus 5 是 1.4 倍，1 个 Opus 5.5 是 1.9 倍。</p>
+<p>说实话，这条我还没在本机复现，时间预算不够，直接引报告。但它和日常体感是一致的，一个模型想不到的解法，开 4 个同样的模型也想不到，它们只会更快地把同一个思路做完。</p>
+<p>所以加 Agent 之前，先问一句，是不是该把模型或者推理强度调上去？</p>
+<h2 id="同一份需求，三种分工各跑两轮"><a href="#同一份需求，三种分工各跑两轮" class="headerlink" title="同一份需求，三种分工各跑两轮"></a>同一份需求，三种分工各跑两轮</h2><p>道理讲完，看我自己跑的数据。</p>
+<p>需求是三个互不依赖的前端工具函数，中文相对时间（「3 分钟前」「昨天」）、金额格式化（千分位、负数、「万」「亿」缩写）、URL 查询串的解析和序列化。写成一份 <code>SPEC.md</code>，每个模块都有边界规则。我另外写了一套隐藏验收测试，8 组断言，Agent 看不到。</p>
+<p>三种跑法，统一用 <code>claude -p --model sonnet</code>，都在 <code>/tmp</code> 的临时目录里跑，开了跳过权限确认的模式（<code>--dangerously-skip-permissions</code>，只敢在临时目录里这么用），免得卡在审批上。</p>
+<ul>
+<li>A，一个会话做完三个模块，自己写测试；</li>
+<li>B，按模块拆，3 个会话同时跑，各管一个模块；</li>
+<li>C，按角色拆，产品先写任务文档（不准写代码），开发照文档写实现，测试写用例、发现 bug 就修。</li>
+</ul>
+<p><img src="https://s.poetries.top/uploads/2026/12/1c104d38c2f662ea.jpg" alt="两轮对照的真实输出，A 单会话 43 秒和 52 秒，B 并行两轮都是 21 秒，C 角色接力 89 秒和 98 秒，三组隐藏测试都是 8&#x2F;8"></p>
+<p>两轮的花费，A 是 0.212 和 0.230 美元，B 是 0.417 和 0.416 美元，C 是 0.533 和 0.541 美元。按上面的公式反算，B 组两轮的 λ 分别是 0.65 和 0.83，落在报告的范围里。样本小，只在三个小模块上验证过，这块我还没在几十万行的真实仓库上跑过，只当量级参考。</p>
+<p>C 组值得多说两句，因为它慢得很有代表性。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/81ed1bfcf86ea346.jpg" alt="分角色和分线索的对比，左边一件事传三手、串行 89 秒和 98 秒，右边三个模块各管一摊、并行 21 秒"></p>
+<p>产品角色写了一份 205 行的 <code>TASKS.md</code>，输出 token 是三个角色里最多的，内容基本是把 <code>SPEC.md</code> 换个格式再说一遍。它还顺手替所有人「拍板」了 7 个需求里没写的边界，比如未来恰好 24 小时该显示什么，后面的开发照单全收，没人回头问一句人。</p>
+<p>开发角色的原话是「完整的 <code>node --test</code> 也没有跑，测试文件留给测试同学」。</p>
+<p>测试角色两轮都写了一堆用例（第一轮 58 个），结论都是「实现没有发现 bug」。第二轮有一个用例失败，原因是它自己把期望值写错了。</p>
+<p>单会话 A 自己写了 16 个用例，隐藏测试一样全过。</p>
+<p>我的判断是，<strong>分角色多出来的是文档和用例数量，不是正确率。</strong> 在这种边界清楚的小需求上，三个角色互相交接，每一棒都要重新读一遍上下文，时间和钱都花在了传话上。</p>
+<p>这个结论社区里早有人说过。Hacker News 上一个讨论 <code>Claude Code</code> 子 Agent 的帖子里，有条回复说得很直接，「别按角色建子 Agent，按任务建」。还有人说自己开了 40 多个子 Agent 做一次重构，每个都把脚本重新读一遍，最后发现单个 Agent「快得多也便宜得多」。</p>
+<p>公平起见也说反面。同一个帖子里也有人在 20 万行的项目上全量交给子 Agent，效果很好；Anthropic 官方文档也承认，做代码评审时让几个 <code>teammate</code> 分别盯安全、性能、测试覆盖是有用的。差别在于，那些是按关注点拆成互不重叠的检查线索，不是让三个角色在同一份代码上接力。</p>
+<h2 id="并行最怕的不是慢，是悄悄丢代码"><a href="#并行最怕的不是慢，是悄悄丢代码" class="headerlink" title="并行最怕的不是慢，是悄悄丢代码"></a>并行最怕的不是慢，是悄悄丢代码</h2><p>按模块并行看着很美，前提是线索真的不重叠。我故意做了一组反例，两个会话在同一个目录里同时写 <code>src/query.mjs</code>，一个写 <code>parseQuery</code>，一个写 <code>stringifyQuery</code>。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/a74959f2f7311330.jpg" alt="反例 D 的结果，文件里只剩 parseQuery，stringifyQuery 整个没了，两个会话都汇报成功"></p>
+<p>跑完文件里只有一个 <code>export</code>，<code>stringifyQuery</code> 没了。</p>
+<p>吓人的是两个会话的汇报。写 <code>stringifyQuery</code> 的那个说自己「实现并导出了 <code>stringifyQuery</code>，跑了一遍结果一致」。写 <code>parseQuery</code> 的那个倒是老实，说写入时工具返回的是 <code>updated</code> 而不是 <code>created</code>，它「没先读就整个覆盖了」。两个进程退出码都是 0。</p>
+<p>如果你只看汇报，会以为两个都做完了。</p>
+<p><code>Claude Code</code> 官方文档在 <code>Agent teams</code>（一个主会话带几个 <code>teammate</code> 会话协作、共用任务清单的实验功能）那一页写得很明白，两个 <code>teammate</code> 编辑同一个文件会互相覆盖，要把工作拆到每个 <code>teammate</code> 拥有不同的文件。知乎上有人踩过另一种坑，每个子 Agent 都继承了项目的 <code>CLAUDE.md</code>，结果开发 Agent 以为自己是负责人，开始调度别人，测试 Agent 也开始发号施令。X 上也有人问，用 <code>git worktree</code>（同一个仓库开出多份独立的工作目录，各自一个分支）隔离了改动，合回去的时候冲突怎么办，「4 个以上 Agent 就开始乱了」。</p>
+<p>所以并行要守的规矩就一条，<strong>每条线索在开跑之前就说清楚自己拥有哪些文件，两条线索不许有交集。</strong></p>
+<h2 id="一个按线索并行的脚本"><a href="#一个按线索并行的脚本" class="headerlink" title="一个按线索并行的脚本"></a>一个按线索并行的脚本</h2><p>我把上面的规矩写成了脚本。每条线索声明自己拥有的文件，脚本先检查有没有交集，有就拒绝；没有就每条线索开一个 <code>git worktree</code> 跑一个 <code>claude -p</code>，跑完只提交线索名下的文件，最后汇总耗时和费用。</p>
+<figure class="highlight javascript"><table><tr><td class="code"><pre><span class="line"><span class="meta">#!/usr/bin/env node</span></span><br><span class="line"><span class="comment">// 按线索并行跑 Claude Code：每条线索一个 git worktree + 一个 claude -p，跑完汇总耗时和费用</span></span><br><span class="line"><span class="comment">// 用法：node fanout.mjs tasks.json        （在项目的 git 根目录下执行）</span></span><br><span class="line"><span class="keyword">import</span> fs <span class="keyword">from</span> <span class="string">&#x27;node:fs&#x27;</span></span><br><span class="line"><span class="keyword">import</span> path <span class="keyword">from</span> <span class="string">&#x27;node:path&#x27;</span></span><br><span class="line"><span class="keyword">import</span> &#123; spawn, execFileSync &#125; <span class="keyword">from</span> <span class="string">&#x27;node:child_process&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> tasks = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(fs.<span class="title function_">readFileSync</span>(process.<span class="property">argv</span>[<span class="number">2</span>] || <span class="string">&#x27;tasks.json&#x27;</span>, <span class="string">&#x27;utf8&#x27;</span>))</span><br><span class="line"><span class="keyword">const</span> root = <span class="title function_">execFileSync</span>(<span class="string">&#x27;git&#x27;</span>, [<span class="string">&#x27;rev-parse&#x27;</span>, <span class="string">&#x27;--show-toplevel&#x27;</span>], &#123; <span class="attr">encoding</span>: <span class="string">&#x27;utf8&#x27;</span> &#125;).<span class="title function_">trim</span>()</span><br><span class="line"><span class="keyword">const</span> model = process.<span class="property">env</span>.<span class="property">MODEL</span> || <span class="string">&#x27;sonnet&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// 1. 先查文件归属：两条线索声明了同一个文件，就不该并行（会互相覆盖）</span></span><br><span class="line"><span class="keyword">const</span> owner = <span class="keyword">new</span> <span class="title class_">Map</span>()</span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> t <span class="keyword">of</span> tasks) &#123;</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> f <span class="keyword">of</span> t.<span class="property">owns</span>) &#123;</span><br><span class="line">    <span class="keyword">if</span> (owner.<span class="title function_">has</span>(f)) &#123;</span><br><span class="line">      <span class="variable language_">console</span>.<span class="title function_">error</span>(<span class="string">`❌ <span class="subst">$&#123;f&#125;</span> 同时归 <span class="subst">$&#123;owner.get(f)&#125;</span> 和 <span class="subst">$&#123;t.name&#125;</span>，这两条合成一条，或者改成先后做`</span>)</span><br><span class="line">      process.<span class="title function_">exit</span>(<span class="number">1</span>)</span><br><span class="line">    &#125;</span><br><span class="line">    owner.<span class="title function_">set</span>(f, t.<span class="property">name</span>)</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 每条线索开一个 worktree，各跑各的</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">run</span>(<span class="params">t</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> dir = path.<span class="title function_">join</span>(root, <span class="string">&#x27;..&#x27;</span>, <span class="string">`<span class="subst">$&#123;path.basename(root)&#125;</span>-<span class="subst">$&#123;t.name&#125;</span>`</span>)</span><br><span class="line">  <span class="title function_">execFileSync</span>(<span class="string">&#x27;git&#x27;</span>, [<span class="string">&#x27;worktree&#x27;</span>, <span class="string">&#x27;add&#x27;</span>, <span class="string">&#x27;-q&#x27;</span>, <span class="string">&#x27;-b&#x27;</span>, <span class="string">`agent/<span class="subst">$&#123;t.name&#125;</span>`</span>, dir], &#123; <span class="attr">cwd</span>: root &#125;)</span><br><span class="line">  <span class="keyword">const</span> prompt = <span class="string">`<span class="subst">$&#123;t.prompt&#125;</span>\n只允许改这些文件：<span class="subst">$&#123;t.owns.join(<span class="string">&#x27;、&#x27;</span>)&#125;</span>。改完运行相关测试。`</span></span><br><span class="line">  <span class="keyword">const</span> start = <span class="title class_">Date</span>.<span class="title function_">now</span>()</span><br><span class="line">  <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Promise</span>(<span class="function">(<span class="params">resolve</span>) =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> p = <span class="title function_">spawn</span>(<span class="string">&#x27;claude&#x27;</span>, [<span class="string">&#x27;-p&#x27;</span>, prompt, <span class="string">&#x27;--model&#x27;</span>, model, <span class="string">&#x27;--output-format&#x27;</span>, <span class="string">&#x27;json&#x27;</span>,</span><br><span class="line">      <span class="string">&#x27;--permission-mode&#x27;</span>, <span class="string">&#x27;acceptEdits&#x27;</span>, <span class="string">&#x27;--allowedTools&#x27;</span>, <span class="string">&#x27;Bash(node *)&#x27;</span>], &#123; <span class="attr">cwd</span>: dir &#125;)</span><br><span class="line">    <span class="keyword">let</span> out = <span class="string">&#x27;&#x27;</span></span><br><span class="line">    p.<span class="property">stdout</span>.<span class="title function_">on</span>(<span class="string">&#x27;data&#x27;</span>, <span class="function">(<span class="params">d</span>) =&gt;</span> (out += d))</span><br><span class="line">    p.<span class="property">stdin</span>.<span class="title function_">end</span>()</span><br><span class="line">    p.<span class="title function_">on</span>(<span class="string">&#x27;close&#x27;</span>, <span class="function">(<span class="params">code</span>) =&gt;</span> &#123;</span><br><span class="line">      <span class="keyword">let</span> j = &#123;&#125;</span><br><span class="line">      <span class="keyword">try</span> &#123; j = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(out) &#125; <span class="keyword">catch</span> &#123;&#125;</span><br><span class="line">      <span class="comment">// 只提交自己名下的文件：越界改的不进分支，合并时不会踩到别人</span></span><br><span class="line">      <span class="keyword">const</span> mine = t.<span class="property">owns</span>.<span class="title function_">filter</span>(<span class="function">(<span class="params">f</span>) =&gt;</span> fs.<span class="title function_">existsSync</span>(path.<span class="title function_">join</span>(dir, f)))</span><br><span class="line">      <span class="keyword">if</span> (mine.<span class="property">length</span>) <span class="title function_">execFileSync</span>(<span class="string">&#x27;git&#x27;</span>, [<span class="string">&#x27;add&#x27;</span>, <span class="string">&#x27;--&#x27;</span>, ...mine], &#123; <span class="attr">cwd</span>: dir &#125;)</span><br><span class="line">      <span class="keyword">const</span> staged = <span class="title function_">execFileSync</span>(<span class="string">&#x27;git&#x27;</span>, [<span class="string">&#x27;diff&#x27;</span>, <span class="string">&#x27;--cached&#x27;</span>, <span class="string">&#x27;--name-only&#x27;</span>], &#123; <span class="attr">cwd</span>: dir, <span class="attr">encoding</span>: <span class="string">&#x27;utf8&#x27;</span> &#125;)</span><br><span class="line">      <span class="keyword">if</span> (staged.<span class="title function_">trim</span>()) &#123;</span><br><span class="line">        <span class="title function_">execFileSync</span>(<span class="string">&#x27;git&#x27;</span>, [<span class="string">&#x27;-c&#x27;</span>, <span class="string">&#x27;user.name=agent&#x27;</span>, <span class="string">&#x27;-c&#x27;</span>, <span class="string">&#x27;user.email=agent@local&#x27;</span>,</span><br><span class="line">          <span class="string">&#x27;commit&#x27;</span>, <span class="string">&#x27;-qm&#x27;</span>, <span class="string">`agent: <span class="subst">$&#123;t.name&#125;</span>`</span>], &#123; <span class="attr">cwd</span>: dir &#125;)</span><br><span class="line">      &#125;</span><br><span class="line">      <span class="title function_">resolve</span>(&#123; <span class="attr">name</span>: t.<span class="property">name</span>, dir, code, <span class="attr">sec</span>: (<span class="title class_">Date</span>.<span class="title function_">now</span>() - start) / <span class="number">1000</span>,</span><br><span class="line">        <span class="attr">cost</span>: j.<span class="property">total_cost_usd</span> || <span class="number">0</span>, <span class="attr">ok</span>: code === <span class="number">0</span> &amp;&amp; !j.<span class="property">is_error</span> &#125;)</span><br><span class="line">    &#125;)</span><br><span class="line">  &#125;)</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>下半段是汇总，墙钟看最慢的那条，费用是所有线索加起来。</p>
+<figure class="highlight javascript"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> t0 = <span class="title class_">Date</span>.<span class="title function_">now</span>()</span><br><span class="line"><span class="keyword">const</span> results = <span class="keyword">await</span> <span class="title class_">Promise</span>.<span class="title function_">all</span>(tasks.<span class="title function_">map</span>(run))</span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 汇总：墙钟看最慢的那条，费用是所有线索相加</span></span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> r <span class="keyword">of</span> results) &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`<span class="subst">$&#123;r.ok ? <span class="string">&#x27;✅&#x27;</span> : <span class="string">&#x27;❌&#x27;</span>&#125;</span> <span class="subst">$&#123;r.name.padEnd(<span class="number">14</span>)&#125;</span> <span class="subst">$&#123;r.sec.toFixed(<span class="number">0</span>)&#125;</span>s  $<span class="subst">$&#123;r.cost.toFixed(<span class="number">3</span>)&#125;</span>  <span class="subst">$&#123;r.dir&#125;</span>`</span>)</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">const</span> total = results.<span class="title function_">reduce</span>(<span class="function">(<span class="params">n, r</span>) =&gt;</span> n + r.<span class="property">cost</span>, <span class="number">0</span>)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`墙钟 <span class="subst">$&#123;((<span class="built_in">Date</span>.now() - t0) / <span class="number">1000</span>).toFixed(<span class="number">0</span>)&#125;</span>s，总费用 $<span class="subst">$&#123;total.toFixed(<span class="number">3</span>)&#125;</span>`</span>)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;合并：git merge &#x27;</span> + results.<span class="title function_">filter</span>(<span class="function">(<span class="params">r</span>) =&gt;</span> r.<span class="property">ok</span>).<span class="title function_">map</span>(<span class="function">(<span class="params">r</span>) =&gt;</span> <span class="string">`agent/<span class="subst">$&#123;r.name&#125;</span>`</span>).<span class="title function_">join</span>(<span class="string">&#x27; &#x27;</span>))</span><br></pre></td></tr></table></figure>
+
+<p>任务清单长这样，<code>owns</code> 就是这条线索的地盘。两个前提，需求文档（这里是 <code>SPEC.md</code>）要先提交进 git，新开的 <code>worktree</code> 里才读得到；重跑之前要先删掉上次留下的 <code>agent/*</code> 分支和目录，不然 <code>git worktree add -b</code> 会报分支已存在。</p>
+<figure class="highlight json"><table><tr><td class="code"><pre><span class="line"><span class="punctuation">[</span></span><br><span class="line">  <span class="punctuation">&#123;</span> <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;relative-time&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;owns&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;src/relative-time.mjs&quot;</span><span class="punctuation">,</span> <span class="string">&quot;test/relative-time.test.mjs&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span> <span class="attr">&quot;prompt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;读 SPEC.md，实现模块 1，并写 node:test 测试。&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="punctuation">&#123;</span> <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;money&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;owns&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;src/money.mjs&quot;</span><span class="punctuation">,</span> <span class="string">&quot;test/money.test.mjs&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span> <span class="attr">&quot;prompt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;读 SPEC.md，实现模块 2，并写 node:test 测试。&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="punctuation">&#123;</span> <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;query&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;owns&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;src/query.mjs&quot;</span><span class="punctuation">,</span> <span class="string">&quot;test/query.test.mjs&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span> <span class="attr">&quot;prompt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;读 SPEC.md，实现模块 3，并写 node:test 测试。&quot;</span> <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">]</span></span><br></pre></td></tr></table></figure>
+
+<p>在一个临时仓库里跑一遍，先拿反例那种「两条线索抢同一个文件」的清单试，直接被拦下；再跑正常的三条线索，合并之后跑隐藏测试。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/a0c3d0de5f1da8d2.jpg" alt="并行脚本的真实运行结果，抢同一文件的清单被拒绝，三条线索并行 33 秒、总费用 0.53 美元，合并后隐藏测试 8 项全过"></p>
+<p>这里有个坑，脚本第一版我就踩了，Agent 在 <code>worktree</code> 里写完文件不会自己 <code>commit</code>，<code>git status</code> 一看全是未跟踪的 <code>src/</code> 和 <code>test/</code>，这时候 <code>git merge agent/money</code> 合进来的是空的。所以第二版在每个会话结束后，只把它名下的文件 <code>add</code> 再提交。越界改的文件不进分支，顺便也挡住了「Agent 手痒改了别人的文件」这种事。</p>
+<p>这次比前面 B 组慢一点也贵一点（33 秒对 21 秒，0.53 美元对 0.42 美元），原因有两个。一是这里换成了 <code>acceptEdits</code>（自动同意改文件，但跑命令要在白名单里）加 <code>Bash(node *)</code> 白名单，没用跳过所有权限的模式；二是脚本在提示词里要求「改完运行相关测试」，每条线索多跑了几轮。真实项目里我更推荐这样跑。</p>
+<p>后来我又给脚本补了一个判断，线索没改动任何名下文件时跳过 <code>commit</code>，不然 <code>git commit</code> 会因为没东西可提交直接报错退出。补完隔了半小时再跑一遍，合并后隐藏测试同样 8 项全过，但这一次三条线索各用了 100 到 128 秒，墙钟 129 秒。同一个脚本、同一份需求，耗时差了 4 倍，API 当时的速度波动比并行省下的时间还大。所以并行快不快，别只看一次，多跑几次再下结论。</p>
+<p>几个用的时候要注意的地方。</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 1. 新 worktree 里没有 node_modules 和 .env（它们不进 git），</span></span><br><span class="line"><span class="comment">#    真实前端项目要在 tasks 的 prompt 里写明「先装依赖再跑测试」</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 合并前看一眼每个分支到底改了什么，别只看 Agent 的汇报</span></span><br><span class="line">git diff main...agent/money --<span class="built_in">stat</span></span><br><span class="line"><span class="comment">#  src/money.mjs       | 39 +++++++++++</span></span><br><span class="line"><span class="comment">#  test/money.test.mjs | 44 +++++++++++</span></span><br><span class="line"><span class="comment">#  2 files changed, 83 insertions(+)</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 合并后再跑一次全量测试，线索之间的接口问题只有这一步能发现</span></span><br><span class="line">git merge agent/relative-time agent/money agent/query -m <span class="string">&quot;merge agents&quot;</span></span><br><span class="line">node --<span class="built_in">test</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 4. 看还挂着哪些 worktree，确认没问题再用 git worktree remove 清掉</span></span><br><span class="line">git worktree list</span><br></pre></td></tr></table></figure>
+
+<h2 id="前端任务拆不拆，对照这张表"><a href="#前端任务拆不拆，对照这张表" class="headerlink" title="前端任务拆不拆，对照这张表"></a>前端任务拆不拆，对照这张表</h2><p>把报告、官方文档和这次实测放在一起，要我选的话，判断标准是这样的。</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>拆不拆</th>
+<th>怎么拆</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>几个互不相关的页面 &#x2F; 路由</td>
+<td>拆</td>
+<td>一个页面一条线索，各自拥有自己的目录</td>
+<td>线索不重叠，接近报告里「分片找 bug」那个正例</td>
+</tr>
+<tr>
+<td>全仓库找同一类问题（未处理的 <code>Promise</code>、硬编码文案、旧 API 调用）</td>
+<td>拆</td>
+<td>按目录分片，每片一个会话只读排查</td>
+<td>报告原文举的正例</td>
+</tr>
+<tr>
+<td>技术调研（三个图表库选一个）</td>
+<td>拆</td>
+<td>一个库一条线索，最后人来比</td>
+<td>官方文档推荐的「研究与评审」场景</td>
+</tr>
+<tr>
+<td>PR 评审</td>
+<td>可以拆</td>
+<td>按关注点：安全、性能、可访问性</td>
+<td>关注点不重叠，只读不写</td>
+</tr>
+<tr>
+<td>同一个组件的需求、实现、测试</td>
+<td>不拆</td>
+<td>一个会话做完，自己写测试</td>
+<td>实测 C 组耗时约 2 倍、花费约 2.4 倍，正确率没变</td>
+</tr>
+<tr>
+<td>改一个公共函数 + 所有调用方</td>
+<td>不拆</td>
+<td>一个会话，或者先改接口再按目录拆调用方</td>
+<td>共享接口，同时改会冲突</td>
+</tr>
+<tr>
+<td>十分钟以内的小改动</td>
+<td>不拆</td>
+<td>单会话</td>
+<td>每个会话开局固定 2.7 万 token 以上</td>
+</tr>
+<tr>
+<td>卡住了、一个模型想不出解法</td>
+<td>不加人</td>
+<td>换更强的模型，或调高推理强度（让模型多想一会儿再动手的设置）</td>
+<td>1 个 Opus 5.5 胜过 4 个 Opus 5</td>
+</tr>
+</tbody></table>
+<p>拆之前，我会让 <code>Claude Code</code> 先帮我判断能不能拆，提示词可以直接抄。</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">先别动代码。读一下这个需求和相关目录，回答三件事：</span><br><span class="line">1. 能不能拆成 2-4 条互不重叠的线索？每条线索写清楚它拥有哪些文件，两条线索的文件不能有交集。</span><br><span class="line">2. 有没有所有线索都要改的公共部分（类型定义、公共组件、路由表、package.json）？有的话列出来，这部分要先单独做完。</span><br><span class="line">3. 如果拆不干净，直接说「建议单会话」，不要硬拆。</span><br><span class="line">按 [&#123; &quot;name&quot;: &quot;...&quot;, &quot;owns&quot;: [...], &quot;prompt&quot;: &quot;...&quot; &#125;] 的 JSON 格式输出线索清单。</span><br></pre></td></tr></table></figure>
+
+<p>它输出的 <code>JSON</code> 可以直接喂给上面的 <code>fanout.mjs</code>。公共部分先单独做完再并行，这一步对应报告里说的「启动期」，地基打好了，后面才铺得开。</p>
+<p>如果你用的是官方的 <code>Agent teams</code>，可以在项目的 <code>CLAUDE.md</code> 里加一段规矩，把同样的约束交给负责调度的那个会话。</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">## 多 Agent 分工规则</span><br><span class="line">- 按线索分工，不按角色分工。不要创建「产品经理」「测试」这类角色 teammate。</span><br><span class="line">- 每个 teammate 开工前声明自己拥有的文件，不同 teammate 的文件不能重叠。</span><br><span class="line">- 公共文件（types/、components/common/、路由表、package.json）只由 lead 改。</span><br><span class="line">- 每个 teammate 自己写测试、自己跑测试，跑过了再汇报。</span><br><span class="line">- 任务预计 10 分钟内能做完的，不要拆。</span><br></pre></td></tr></table></figure>
+
+<p>官方文档的建议是多数情况从 3 到 5 个 <code>teammate</code> 起步，并且原话说「3 个专注的 <code>teammate</code> 往往胜过 5 个分散的」。X 上 <code>Claude Code</code> 团队的 Boris Cherny 也说，同时开 3 到 5 个 <code>worktree</code> 各跑一个会话，是他们团队最大的提效手段。注意前提都是「各跑各的」。</p>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>4.3 万个 Agent 这个数字很唬人，但报告真正有用的，是它把「加 Agent 能不能提速」拆成了一个可以算的问题。</p>
+<p>前端用 <code>Claude Code</code> 的话，我会记住三句。</p>
+<p>能拆成互不重叠的线索，就并行，按 λ 估一下值不值。</p>
+<p>拆不干净，就一个会话做完，让它自己写测试。</p>
+<p>一个模型想不出来的，换更强的模型，别加同款。</p>
+<p>你平时多开 <code>Claude Code</code> 是怎么分工的？有没有遇到过合并的时候发现代码被覆盖了？欢迎在评论区聊聊。</p>
+<h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul>
+<li><a href="https://www.anthropic.com/institute/scaling-agents">Evidence from scaling agents at Anthropic</a></li>
+<li><a href="https://assets.claude.com/0cc541ea7ca88ae952caee54060fba473d45947d.pdf">Evidence from scaling agents at Anthropic（完整报告 PDF）</a></li>
+<li><a href="https://code.claude.com/docs/en/agent-teams">Claude Code 文档：Orchestrate teams of Claude Code sessions</a></li>
+<li><a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic Engineering：How we built our multi-agent research system</a></li>
+<li><a href="https://news.ycombinator.com/item?id=45181577">Hacker News：How to use Claude Code subagents to parallelize development</a></li>
+<li><a href="https://x.com/ChrisGPT/status/2132918848919638067">X：@ChrisGPT 摘录报告里 61,435 次权限请求和生产力被高估两句</a></li>
+<li><a href="https://x.com/bcherny/status/2017742743125299476">Boris Cherny：Spin up 3–5 git worktrees at once</a></li>
+<li><a href="https://git-scm.com/docs/git-worktree">Git 文档：git-worktree</a></li>
+<li><a href="https://dev.to/paste_ready_engineer/i-stopped-spawning-subagents-one-claude-code-chief-runs-3-workers-364o">dev.to：I stopped spawning subagents. One Claude Code chief runs 3 workers</a></li>
+<li><a href="https://zhuanlan.zhihu.com/p/1932656577988530536">知乎：Claude Code Sub Agents 角色冲突的优雅解决方案</a></li>
+<li><a href="https://x.com/thedelost/status/2110844064857796821">X：give every agent its own copy of the repo（含合并冲突的讨论）</a></li>
+</ul>
+<!-- PROMO:START -->
+
+<hr>
+<h2 id="写在最后"><a href="#写在最后" class="headerlink" title="写在最后"></a>写在最后</h2><p>如果觉得这篇内容对你有帮助，我想请你帮我 2 个小忙：</p>
+<ul>
+<li>关注「<strong>程序员poetry</strong>」公众号，每天分享 AI 编程实战：新工具实测、踩坑记录和能直接抄的配置</li>
+<li>订阅「<strong>AI 编程日报</strong>」<a href="https://feinterview.poetries.top/ai-monitor">feinterview.poetries.top&#x2F;ai-monitor</a>，每天 5 分钟跟上 AI 编程圈的大事</li>
+</ul>
+<!-- PROMO:END -->
+
+      </div>
+    
+  </div>
+
+</article>
+
+<!-- <button class="assist-btn2 circle" id="assist_btn2" title="点亮屏幕" style="left: 27px; top: 152px;">
+  <i class="iconfont" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button>
+<button class="assist-btn1 circle" id="assist_btn1" title="关闭屏幕亮度" style="left: 27px; top: 152px;">
+  <i class="iconfont toc-title" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button> -->
+
+
+<script src="//cdn.bootcss.com/jquery/3.1.1/jquery.min.js"></script>	
+
+<script src="https://my.openwrite.cn/js/readmore.js" type="text/javascript"></script>
+<script>
+  function getCookie(key) {
+    if (document.cookie.length > 0) {
+      var start = document.cookie.indexOf(key + "=");
+      if (start !== -1) {
+        start = start + key.length + 1;
+        var end = document.cookie.indexOf(";", start);
+        if (end === -1) end = document.cookie.length;
+        return unescape(document.cookie.substring(start, end));
+      }
+    }
+    return "";
+  }
+  const feToken = getCookie('fe-token');
+  const btw = new BTWPlugin();
+  console.log('ft', feToken)
+  if(!feToken) {
+    btw.init({
+      id: "container",
+      blogId: "22699-1592137983091-414",
+      name: "前端进阶之旅",
+      qrcode: "https://s.poetries.top/uploads/2025/09/0359871bf58e4c40.png",
+      keyword: "3a3b3c",
+    });
+  }
+</script>
+
+<script type="text/javascript">
+
+// white theme
+var body = {color: "#555", background: "#000"};
+var a_tag = {color: "#222"};
+var header = { background: "#222"};
+var logo_line_i = {background: "#222"};
+// var post_code = {background: "#eee", color: "#222"};
+
+function switch_theme() {
+ $("body").css(body);
+ $("a:not('.links-of-author-item a, .site-state-item a, .site-state-posts a, .feed-link a, .motion-element a, .post-tags a, .show-commit-cls a, #donate_board a')").css(a_tag);
+ $(".header, .footer").css(header);
+ $(".logo-line-before i, .logo-line-after i").css(logo_line_i);
+ //$(".post code").css(post_code);
+ $("#idhyt-surprise-ball #idhyt-surprise-ball-animation .drag").css(a_tag);
+ $(".post-title-link, .posts-expand .post-meta, .post-comments-count, .disqus-comment-count, .post-category a, .post-nav-next a, .post-nav-item a").css(a_tag);
+ 
+ // $("code").css({color: '#c5c8c6', background: '#1d1f21'});
+ //$("#assist_btn1").hide(1500);
+}
+
+$(function () {
+$("#assist_btn2").css("display","none");
+ $("#assist_btn1").click(function() {
+     switch_theme();
+$("div#toc.toc-article").css({
+ "background":"#eaeaea",
+ "opacity":1
+});
+$(".toc-article ol").show();
+$("#toc.toc-article .toc-title").css("color","#a98602");
+$("#assist_btn1").css("display","none");
+$("#assist_btn2").css("display","block");
+ });
+$("#assist_btn2").click(function() {
+$("#assist_btn2").css("display","none");
+$("#assist_btn1").css("display","block");
+$("body").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+     $(".header, .footer").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+$(".toc-article ol").toggle(1000);
+ });
+});
+
+
+//背景随机
+
+var Y, O, E, L, B, C, T, z, N, S, A, I;
+!function() {
+var e = function() {
+for (O.clearRect(0, 0, L, B), T = [{
+x: 0,
+y: .7 * B + C
+}, {
+x: 0,
+y: .7 * B - C
+}]; T[1].x < L + C;) t(T[0], T[1])
+}, t = function(e, t) {
+O.beginPath(), O.moveTo(e.x, e.y), O.lineTo(t.x, t.y);
+var n = t.x + (2 * I() - .25) * C,
+ r = a(t.y);
+O.lineTo(n, r), O.closePath(), N -= S / -50, O.fillStyle = "#" + (127 * A(N) + 128 << 16 | 127 * A(N + S / 3) + 128 << 8 | 127 * A(N + S / 3 * 2) + 128).toString(16), O.fill(), T[0] = T[1], T[1] = {
+ x: n,
+ y: r
+}
+}, a = function n(e) {
+var t = e + (2 * I() - 1.1) * C;
+return t > B || t < 0 ? n(e) : t
+};
+Y = document.getElementById("evanyou"), O = Y.getContext("2d"), E = window.devicePixelRatio || 1, L = window.innerWidth, B = window.innerHeight, C = 90, z = Math, N = 0, S = 2 * z.PI, A = z.cos, I = z.random, Y.width = L * E, Y.height = B * E, O.scale(E, E), O.globalAlpha = .6, document.onclick = e, document.ontouchstart = e, e()
+}()
+
+   
+$("#toc-eye").click(function(){
+$("#toc.toc-article").toggle(1000);
+});
+
+</script>
+
+
+   
+  <div class="text-center donation">
+    <div class="inner-donation">
+      <span class="btn-donation">支持一下</span>
+      <div class="donation-body">
+        <div class="tip text-center">扫一扫，支持poetries</div>
+        <ul>
+        
+          <li class="item">
+            
+              <span>微信扫一扫</span>
+            
+            <img src="/images/weixin.jpg" alt="">
+          </li>
+        
+          <li class="item">
+            
+              <span>支付宝扫一扫</span>
+            
+            <img src="/images/zhifubao.jpg" alt="">
+          </li>
+        
+        </ul>
+      </div>
+    </div>
+  </div>
+
+
+   
+  <div class="box-prev-next clearfix">
+    <a class="show pull-left" href="/2026/12/15/ai-hulud-agent-config-check/">
+        <i class="icon icon-angle-left"></i>
+    </a>
+    <a class="hide pull-right" href="/">
+        <i class="icon icon-angle-right"></i>
+    </a>
+  </div>
+
+
+
+
+</div>
+
+
+  <a id="backTop" class="back-top">
+    <i class="icon-angle-up"></i>
+  </a>
+
+
+
+
+  <div class="modal" id="modal">
+  <span id="cover" class="cover hide"></span>
+  <div id="modal-dialog" class="modal-dialog hide-dialog">
+    <div class="modal-header">
+      <span id="close" class="btn-close">关闭</span>
+    </div>
+    <hr>
+    <div class="modal-body">
+      <ul class="list-toolbox">
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/archives/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              博客
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/categories/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              分类
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/tags/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              标签
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/search/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              搜索
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/link/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              友链
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/about/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              关于
+            </a>
+          </li>
+        
+      </ul>
+
+    </div>
+  </div>
+</div>
+
+
+
+  
+      <div class="fexo-comments comments-post">
+    
+
+    
+
+    
+    
+
+    
+
+    
+    
+
+    
+
+<!-- Gitalk评论插件通用代码 -->
+<div id="gitalk-container"></div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+<script src="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+<script>
+const gitalk = new Gitalk({
+  clientID: '5567a2c4abb858009d96',
+  clientSecret: 'b9039ec056cf5c2346b3cdb63308a28c163f91e5',
+  repo: 'poetries.github.io',
+  owner: 'poetries',
+  // 在这里设置一下截取前50个字符串, 这是因为 github 对 label 的长度有了要求, 如果超过
+  // 50个字符串则会报错.
+  // id: location.pathname.split('/').pop().substring(0, 49),
+  id: location.pathname,
+  admin: ['poetries'],
+  // facebook-like distraction free mode
+  distractionFreeMode: false
+})
+gitalk.render('gitalk-container')
+</script>
+<!-- Gitalk代码结束 -->
+
+
+
+  </div>
+
+  
+
+  <script type="text/javascript">
+  function loadScript(url, callback) {
+    var script = document.createElement('script')
+    script.type = 'text/javascript';
+
+    if (script.readyState) { //IE
+      script.onreadystatechange = function() {
+        if (script.readyState == 'loaded' ||
+          script.readyState == 'complete') {
+          script.onreadystatechange = null;
+          callback();
+        }
+      };
+    } else { //Others
+      script.onload = function() {
+        callback();
+      };
+    }
+
+    script.src = url;
+    document.getElementsByTagName('head')[0].appendChild(script);
+  }
+
+  window.onload = function() {
+    loadScript('/js/bundle.js?235683', function() {
+      // load success
+    });
+  }
+</script>
+
+
+  <!-- 页面点击小红心 -->
+  <script type="text/javascript" src="/js/clicklove.js"></script>
+ 
+  
+</body>
+</html>
