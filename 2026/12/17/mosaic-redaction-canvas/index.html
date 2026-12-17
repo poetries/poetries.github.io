@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+
+
+  <html class="dark page-post">
+
+
+<head>
+  <meta charset="utf-8">
+  
+  <title>马赛克 13 分钟就被 AI 还原！前端打码组件该换成纯色覆盖了 | 程序员Poetry&#39;s Blog</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+  
+    <meta name="keywords" content="Canvas,前端安全,隐私,AI," />
+  
+
+  <meta name="description" content="12 月 17 日 X 上一组测试里，大模型 13 分钟把打了马赛克的微信聊天还原成原文。我在浏览器里复现了这套「自己打一遍码再比对」的思路，马赛克 8px、16px 和模糊都在 2 秒内被排到第 1 名，rgba 半透明黑块除以 0.1 就能反算。这篇给出前端截图打码的改法，50 行左右的 redactImage（不">
+<meta property="og:type" content="article">
+<meta property="og:title" content="马赛克 13 分钟就被 AI 还原！前端打码组件该换成纯色覆盖了">
+<meta property="og:url" content="http://blog.poetries.top/2026/12/17/mosaic-redaction-canvas/index.html">
+<meta property="og:site_name" content="程序员Poetry&#39;s Blog">
+<meta property="og:description" content="12 月 17 日 X 上一组测试里，大模型 13 分钟把打了马赛克的微信聊天还原成原文。我在浏览器里复现了这套「自己打一遍码再比对」的思路，马赛克 8px、16px 和模糊都在 2 秒内被排到第 1 名，rgba 半透明黑块除以 0.1 就能反算。这篇给出前端截图打码的改法，50 行左右的 redactImage（不">
+<meta property="og:locale">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/ca06b5b136428d03.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/c23395db20c96b4e.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/032300c1f51409eb.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/79f4ee6d60cdfe05.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/61ac76e9018b47f2.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/506e06ef108cfd1c.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/bf47a38e91e2f805.jpg">
+<meta property="article:published_time" content="2026-12-17T04:43:44.000Z">
+<meta property="article:modified_time" content="2026-12-17T04:45:20.273Z">
+<meta property="article:author" content="Poetry">
+<meta property="article:tag" content="Canvas">
+<meta property="article:tag" content="前端安全">
+<meta property="article:tag" content="隐私">
+<meta property="article:tag" content="AI">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://s.poetries.top/uploads/2026/12/ca06b5b136428d03.jpg">
+
+  
+
+  
+    <link rel="icon" href="/images/logo.webp">
+  
+
+  <link href="/css/styles.css?v=c114cbeddx" rel="stylesheet">
+<link href="/css/other.css?v=c114cbeddx" rel="stylesheet">
+
+
+  
+    
+<link rel="stylesheet" href="/css/personal-style.css">
+
+  
+
+  
+
+  
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "//hm.baidu.com/hm.js?5081f3afc8d94338e79d319c8b632b31";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+  
+  <script type="text/javascript">
+	(function(){
+	    var bp = document.createElement('script');
+	    var curProtocol = window.location.protocol.split(':')[0];
+	    if (curProtocol === 'https') {
+	        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+	    }
+	    else {
+	        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+	    }
+	    var s = document.getElementsByTagName("script")[0];
+	    s.parentNode.insertBefore(bp, s);
+	})();
+  </script>
+
+
+
+  
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <link rel="stylesheet" href="//cdn.bootcss.com/font-awesome/4.3.0/css/font-awesome.min.css">
+  
+
+  <!-- 聊天系统 -->
+  
+    
+   <link type="text/css" rel="stylesheet" href="/renxi/default.css">
+   <style>
+      #modal {
+        position: static !important;
+      }
+      .filter {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #fe5757;
+        animation: colorChange 30s ease-in-out infinite;
+        animation-fill-mode: both;
+        mix-blend-mode: overlay;
+      }
+  
+      @keyframes colorChange {
+        0%, 100% {
+            opacity: 0;
+        }
+        50% {
+            opacity: .9;
+        }
+      }
+   </style>
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="程序员Poetry's Blog" type="application/atom+xml">
+</head>
+
+<body>
+  
+  
+    <span id="toolbox-mobile" class="toolbox-mobile">导航</span>
+  
+
+  <div class="post-header CENTER">
+   
+  <div class="toolbox">
+    <a class="toolbox-entry" href="/">
+      <span class="toolbox-entry-text">导航</span>
+      <i class="icon-angle-down"></i>
+      <i class="icon-home"></i>
+    </a>
+    <ul class="list-toolbox">
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/archives/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            博客
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/categories/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            分类
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/tags/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            标签
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/search/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            搜索
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/link/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            友链
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/about/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            关于
+          </a>
+        </li>
+      
+    </ul>
+  </div>
+
+
+</div>
+
+
+  <div id="toc" class="toc-article">
+    <strong class="toc-title">文章目录<i class="iconfont toc-title" style="display:inline-block;color:#87998d;width:20px;height:20px;">&#xf004b;</i></strong>
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A9%AC%E8%B5%9B%E5%85%8B%E6%B2%A1%E6%9C%89%E5%88%A0%E6%8E%89%E4%BF%A1%E6%81%AF%EF%BC%8C%E5%8F%AA%E6%98%AF%E6%8A%8A%E5%AE%83%E6%91%8A%E5%8C%80%E4%BA%86"><span class="toc-text">马赛克没有删掉信息，只是把它摊匀了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E9%87%8C%E5%A4%8D%E7%8E%B0%E4%BA%86%E4%B8%80%E9%81%8D%EF%BC%8C1-%E4%B8%87%E4%B8%AA%E5%80%99%E9%80%89%E6%9C%80%E6%85%A2%E4%B8%8D%E5%88%B0-2-%E7%A7%92"><span class="toc-text">我在浏览器里复现了一遍，1 万个候选最慢不到 2 秒</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E7%AB%AF%E6%9C%80%E5%B8%B8%E8%A7%81%E7%9A%84-3-%E7%A7%8D%E3%80%8C%E5%81%87%E6%89%93%E7%A0%81%E3%80%8D"><span class="toc-text">前端最常见的 3 种「假打码」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Sentry-%E5%92%8C-Flameshot-%E6%98%AF%E6%80%8E%E4%B9%88%E5%81%9A%E7%9A%84"><span class="toc-text">Sentry 和 Flameshot 是怎么做的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E4%BB%A5%E7%9B%B4%E6%8E%A5%E6%8A%84%E7%9A%84-redactImage"><span class="toc-text">可以直接抄的 redactImage</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%A7%E5%93%81%E9%9D%9E%E8%A6%81%E9%A9%AC%E8%B5%9B%E5%85%8B%E7%9A%84%E8%A7%82%E6%84%9F%E6%80%8E%E4%B9%88%E5%8A%9E"><span class="toc-text">产品非要马赛克的观感怎么办</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E8%87%AA%E5%B7%B1%E8%B8%A9%E7%9A%84%E4%B8%A4%E4%B8%AA%E5%9D%90%E6%A0%87%E5%9D%91"><span class="toc-text">我自己踩的两个坐标坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%BC%E5%87%BA%E4%B9%8B%E5%A4%96%EF%BC%8C%E5%8E%9F%E5%9B%BE%E8%BF%98%E4%BC%9A%E4%BB%8E%E5%93%AA%E6%BC%8F%E5%87%BA%E5%8E%BB"><span class="toc-text">导出之外，原图还会从哪漏出去</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%8A%E7%BA%BF%E5%89%8D%E5%AF%B9%E7%85%A7%E8%BF%99%E5%BC%A0%E8%A1%A8"><span class="toc-text">上线前对照这张表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-text">参考</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E5%9C%A8%E6%9C%80%E5%90%8E"><span class="toc-text">写在最后</span></a></li></ol>
+  </div>
+  
+
+
+
+
+<div class="content content-post CENTER">
+   <!-- canvas 彩带 -->
+<canvas id="evanyou" width="1302" height="678" style="position: fixed;width: 100%;height: 100%;top: 0;left:0;z-index:-1;"></canvas>
+
+<div class="qrcode_container">
+  <a href="https://feinterview.poetries.top/" target="_blank" class="fe-guide-card">
+    <span class="fe-guide-badge">NEW</span>
+    <div class="fe-guide-card-inner">
+      <div class="fe-guide-icon">🚀</div>
+      <h4>前端系统进阶指南</h4>
+      <p class="fe-guide-desc">系统化学习前端知识</p>
+      <div class="fe-guide-arrow">→</div>
+    </div>
+  </a>
+  <div class="tencent_code">
+    <h4>关注公众号</h4> 
+    <img src="/images/gongzhonghao.webp" alt="公众号：前端进阶之旅">
+  </div> 
+</div>
+
+<article id="post-mosaic-redaction-canvas" class="article article-type-post" itemprop="blogPost">
+  <header class="article-header" style="position:relative;">
+    <h1 class="post-title">马赛克 13 分钟就被 AI 还原！前端打码组件该换成纯色覆盖了</h1>
+
+    <div class="article-meta">
+      <span>
+        <i class="icon-calendar"></i>
+        <span>2026.12.17</span>
+      </span>
+
+      
+        <span class="article-author">
+          <i class="icon-user"></i>
+          <span>Poetry</span>
+        </span>
+      
+
+      
+  <span class="article-category">
+    <i class="icon-list"></i>
+    <a class="article-category-link" href="/categories/Front-End/">Front-End</a>
+  </span>
+
+
+
+      
+
+      
+      <i class="fa fa-eye"></i> 
+        <span id="busuanzi_container_page_pv">
+           &nbsp热度 <span id="busuanzi_value_page_pv">
+           <i class="fa fa-spinner fa-spin"></i></span>℃
+        </span>
+      
+      
+       
+          <span class="post-count">
+            <i class="fa fa-file-word-o"></i>&nbsp
+            <span>字数统计 5.7k字</span>
+          </span>
+
+          <span class="post-count">
+            <i class="fa fa-columns"></i>&nbsp
+            <span>阅读时长 22分</span>
+          </span>
+      
+      
+    </div>
+
+    <i class="iconfont" id="toc-eye" style="display:inline-block;color:#b36619;position:absolute;top:20px;right:-11px;cursor:pointer;
+    font-size: 24px;">&#xe61c;</i>
+
+  </header>
+
+  <div class="article-content">
+    
+      <div id="container">
+        <blockquote>
+<p>文章首发于: <a href="https://feinterview.poetries.top/blog/mosaic-redaction-canvas">https://feinterview.poetries.top/blog/mosaic-redaction-canvas</a></p>
+</blockquote>
+<p>用户在你的产品里点「问题反馈」，截了一张订单页，顺手用你们做的打码工具把手机号抹成了一片马赛克，然后点了提交。</p>
+<p>他觉得安全了，你大概也这么觉得。</p>
+<p>12 月 17 日，一位科技博主在 <code>X</code> 上发了一组测试。同事把两条微信消息打上马赛克发给他，他自己也不知道原文是什么，丢给大模型之后 13 分钟，还原出来的句子，按他贴出的原始截图对照，一字不差。同一篇里还有股票持仓截图、外卖和快递地址，也都被解了出来。</p>
+<p>你要是也写过截图反馈、客服截图、标注工具这类组件，多半用过 <code>canvas</code> 马赛克或者 <code>ctx.filter = &#39;blur()&#39;</code>。这篇不复述那组测试，只讲前端这边怎么改。我在浏览器里把「还原马赛克」这件事复现了一遍，6 种常见打码写法挨个试，最后给一个能直接抄的 50 行左右的打码导出函数，外加我自己写的时候踩到的两个坑。</p>
+<h2 id="马赛克没有删掉信息，只是把它摊匀了"><a href="#马赛克没有删掉信息，只是把它摊匀了" class="headerlink" title="马赛克没有删掉信息，只是把它摊匀了"></a>马赛克没有删掉信息，只是把它摊匀了</h2><p>先说结论，马赛克从来就没安全过，只是以前破解它太费劲。原理讲明白，后面的改法才有底。</p>
+<p>最常见的马赛克算法是把选区切成一个个方格，比如 10×10，算出这 100 个像素的平均色，再把整格涂成这个颜色。白底黑字的地方笔画越密，这一格就越深。「一」和「鑫」打完码，一个浅灰一个深灰，人眼都能分出来。</p>
+<p>所以信息还在，只是从「形状」变成了「每一格有多灰」。</p>
+<!-- 插图位 手绘知识卡，「一」「田」「鑫」三个字各自打上 10×10 马赛克，笔画越多格子越深，旁边一句「马赛克 = 每格的平均明暗，信息被摊匀而不是删掉」 -->
+
+<p>还原的思路也不是把模糊的地方变清晰，而是反过来猜。先从没打码的文字推出字体、字号和方格大小，再把每个候选答案用同样的参数渲染、打码，跟截图逐格比，误差最小的就是答案。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/ca06b5b136428d03.jpg" alt="马赛克还原的流程，参数估计、圈定候选、正向模拟、逐格比对，几个候选打平时再靠语义挑"></p>
+<p>这套思路一点都不新。2016 年 <code>UC San Diego</code> 的 <code>Hill</code>、<code>Shacham</code> 等人在隐私安全会议 <code>PETS</code> 上发过一篇论文，用隐马尔可夫模型（一种按「前一个字猜下一个字」的统计模型）去还原马赛克和模糊过的数字、邮箱和英文句子，能恢复出相当一部分，结论就是这两种手段不适合给文字打码。2022 年安全公司 <code>Bishop Fox</code> 的 <code>Dan Petro</code> 又开源了 <code>Unredacter</code>，逐字符枚举、回溯，结论只有一句，打码就用黑条盖住整段文字，别的都别用。</p>
+<p>那为什么现在才炸？以前要做这件事，得自己研究字体、写脚本、一个像素一个像素调参数，没人愿意为一张朋友圈截图花这个成本。那组测试里能看到，模型会自己用没打码的字去推参数，自己写脚本跑比对。碰到「小机灵鬼」和「小机灵税」这种 12 个色块完全一样的，它就按常理挑前者。持仓截图那次，它按马赛克宽度判断是四个字的股票名，拉了 4728 个四字名称挨个打码比对，再去查当天收盘价确认。</p>
+<p>成本从「懂行的人花几天」掉到了「把图丢进对话框」。</p>
+<p>不过有一点得先说清楚，目前流传的这些案例基本都追溯到同一组测试，我没找到独立复现。所以下面的结论不靠它，靠我自己跑出来的数据。</p>
+<h2 id="我在浏览器里复现了一遍，1-万个候选最慢不到-2-秒"><a href="#我在浏览器里复现了一遍，1-万个候选最慢不到-2-秒" class="headerlink" title="我在浏览器里复现了一遍，1 万个候选最慢不到 2 秒"></a>我在浏览器里复现了一遍，1 万个候选最慢不到 2 秒</h2><p>我不想只转述，就在 <code>/tmp</code> 里搭了个最小实验。用无头 <code>Chromium 159</code> 渲染一行「验证码 4827」，对验证码那一段打码，再写一个攻击脚本，枚举 <code>0000</code> 到 <code>9999</code>，每个候选都用同样的方式打码，跟目标图逐像素算误差。</p>
+<p>打码和攻击用的都是浏览器自己的 <code>canvas</code>，核心就这两段。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 常见的 canvas 马赛克：块内取平均色</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">mosaic</span>(<span class="params">canvas, r, block</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> ctx = canvas.<span class="title function_">getContext</span>(<span class="string">&#x27;2d&#x27;</span>, &#123; <span class="attr">willReadFrequently</span>: <span class="literal">true</span> &#125;);</span><br><span class="line">  <span class="keyword">const</span> img = ctx.<span class="title function_">getImageData</span>(r.<span class="property">x</span>, r.<span class="property">y</span>, r.<span class="property">w</span>, r.<span class="property">h</span>), d = img.<span class="property">data</span>;</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> by = <span class="number">0</span>; by &lt; r.<span class="property">h</span>; by += block) <span class="keyword">for</span> (<span class="keyword">let</span> bx = <span class="number">0</span>; bx &lt; r.<span class="property">w</span>; bx += block) &#123;</span><br><span class="line">    <span class="keyword">let</span> s = [<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>], n = <span class="number">0</span>;</span><br><span class="line">    <span class="keyword">for</span> (<span class="keyword">let</span> y = by; y &lt; <span class="title class_">Math</span>.<span class="title function_">min</span>(by + block, r.<span class="property">h</span>); y++) <span class="keyword">for</span> (<span class="keyword">let</span> x = bx; x &lt; <span class="title class_">Math</span>.<span class="title function_">min</span>(bx + block, r.<span class="property">w</span>); x++) &#123;</span><br><span class="line">      <span class="keyword">const</span> i = (y * r.<span class="property">w</span> + x) * <span class="number">4</span>; s[<span class="number">0</span>] += d[i]; s[<span class="number">1</span>] += d[i + <span class="number">1</span>]; s[<span class="number">2</span>] += d[i + <span class="number">2</span>]; n++;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">for</span> (<span class="keyword">let</span> y = by; y &lt; <span class="title class_">Math</span>.<span class="title function_">min</span>(by + block, r.<span class="property">h</span>); y++) <span class="keyword">for</span> (<span class="keyword">let</span> x = bx; x &lt; <span class="title class_">Math</span>.<span class="title function_">min</span>(bx + block, r.<span class="property">w</span>); x++) &#123;</span><br><span class="line">      <span class="keyword">const</span> i = (y * r.<span class="property">w</span> + x) * <span class="number">4</span>; d[i] = s[<span class="number">0</span>] / n; d[i + <span class="number">1</span>] = s[<span class="number">1</span>] / n; d[i + <span class="number">2</span>] = s[<span class="number">2</span>] / n;</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">  ctx.<span class="title function_">putImageData</span>(img, r.<span class="property">x</span>, r.<span class="property">y</span>);</span><br><span class="line">  <span class="keyword">return</span> canvas;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 攻击：枚举所有候选，用同样参数打码，按误差排序</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">attack</span>(<span class="params">target, apply</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> r = <span class="title function_">codeRect</span>(), goal = <span class="title function_">region</span>(target, r), t0 = performance.<span class="title function_">now</span>();</span><br><span class="line">  <span class="keyword">const</span> scores = [];</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> n = <span class="number">0</span>; n &lt; <span class="number">10000</span>; n++) &#123;</span><br><span class="line">    <span class="keyword">const</span> code = <span class="title class_">String</span>(n).<span class="title function_">padStart</span>(<span class="number">4</span>, <span class="string">&#x27;0&#x27;</span>);</span><br><span class="line">    scores.<span class="title function_">push</span>([code, <span class="title function_">diff</span>(goal, <span class="title function_">region</span>(<span class="title function_">apply</span>(<span class="title function_">renderLine</span>(code), r), r))]);</span><br><span class="line">  &#125;</span><br><span class="line">  scores.<span class="title function_">sort</span>(<span class="function">(<span class="params">a, b</span>) =&gt;</span> a[<span class="number">1</span>] - b[<span class="number">1</span>]);</span><br><span class="line">  <span class="keyword">return</span> &#123; <span class="attr">ms</span>: <span class="title class_">Math</span>.<span class="title function_">round</span>(performance.<span class="title function_">now</span>() - t0), <span class="attr">top5</span>: scores.<span class="title function_">slice</span>(<span class="number">0</span>, <span class="number">5</span>) &#125;;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>renderLine</code> 负责把一串字画到画布上，<code>region</code> 取打码区的像素，<code>diff</code> 算均方误差（每个像素差值平方后取平均，越小越像），都是几行的小函数，这里不占篇幅了。</p>
+<p>跑出来是这样的。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/c23395db20c96b4e.jpg" alt="同一行验证码，6 种打码方式的样子和枚举结果，马赛克和模糊都被排到第 1 名，纯色覆盖 1 万个候选误差全一样"></p>
+<p>马赛克 8px，818 毫秒，<code>4827</code> 排第 1，误差 0.0，第 2 名 <code>4627</code> 的误差是 7.0。</p>
+<p>马赛克 16px 看着已经只剩几块灰了，750 毫秒，照样第 1。</p>
+<p>高斯模糊 4px 更惨，肉眼都快认出来了，1880 毫秒，第 1。</p>
+<p>纯色覆盖那一行，1 万个候选算出来的误差只有 1 种，全是 0.0。不管你猜什么，打出来都是同一块黑，比对这一步直接失效。</p>
+<p>为了确认不是碰巧，我换成 <code>0391</code> 又跑了一遍，需要枚举的那 5 组结论一模一样。</p>
+<p>当然你会说，这个实验太理想了，攻击脚本知道字体、知道块大小。这个质疑是对的，<code>HN</code> 上讨论 <code>Unredacter</code> 时也有人说「把字体和排版完全对上非常难」。所以我又加了两个干扰，打码后先转成质量 0.7 的 <code>JPEG</code>（聊天软件转发都会压图），攻击方也不告诉它块大小，让它从 4px 到 20px 自己扫。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/032300c1f51409eb.jpg" alt="JPEG 压缩加未知块大小，17 万次比对 16 秒，12px 那组误差 3.0 远低于其他块大小，第 1 名正好是 0391"></p>
+<p>17 万次比对，16 秒。块大小猜对的那一组误差是 3.0，最接近的 13px 那组也有 241，差了 80 倍，块大小和原文一起被找出来了。</p>
+<p>字体这一项我还没测，实验里字体和文字起点都是已知的，真实截图里这两样都要估。但截图里通常有一大片没打码的字可以当参照，而那组测试显示，模型已经会自己做这一步了。</p>
+<h2 id="前端最常见的-3-种「假打码」"><a href="#前端最常见的-3-种「假打码」" class="headerlink" title="前端最常见的 3 种「假打码」"></a>前端最常见的 3 种「假打码」</h2><p>回到我们自己的代码。翻了一圈常见实现，大概是这三类，从最离谱的说起。</p>
+<p>第一种，用 <code>CSS</code> 打码。</p>
+<figure class="highlight html"><table><tr><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">span</span> <span class="attr">class</span>=<span class="string">&quot;masked&quot;</span> <span class="attr">style</span>=<span class="string">&quot;filter: blur(6px)&quot;</span>&gt;</span>13812345196<span class="tag">&lt;/<span class="name">span</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>这其实就是没打码，文字原封不动在 <code>DOM</code> 里。我在实验页里读了一下这个元素的 <code>textContent</code>，输出就是 <code>13812345196</code>。只要截图走的是 <code>html2canvas</code> 这类重新渲染 <code>DOM</code> 的库，或者页面被录屏工具采集了 <code>DOM</code>，原文就在数据里。图片也一样，<code>&lt;img&gt;</code> 上加 <code>filter</code>，<code>src</code> 指向的还是原图。</p>
+<p>第二种，<code>canvas</code> 马赛克或模糊。上面实测过，8px、12px、16px 的块都被还原了，因为输出的每一格都是原像素算出来的。块大到一整段字只剩一两格时确实猜不出来，但那样的马赛克也就跟纯色块差不多了。</p>
+<p>第三种最隐蔽，半透明黑块。</p>
+<p>设计稿上的遮罩很多是 <code>rgba(0,0,0,0.9)</code>，看着跟纯黑没区别。我量了一下，遮罩区最亮的像素值是 25，不把屏幕调得很亮基本看不出字。但半透明叠加是个线性公式，结果像素 &#x3D; 原像素 × 0.1，反过来除回去就行，连枚举都不用。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 已知遮罩是 rgba(0,0,0,0.9)，每个像素除以 (1 - 0.9) 就回来了</span></span><br><span class="line"><span class="keyword">const</span> a = <span class="number">0.9</span>;</span><br><span class="line"><span class="keyword">const</span> img = ctx.<span class="title function_">getImageData</span>(r.<span class="property">x</span>, r.<span class="property">y</span>, r.<span class="property">w</span>, r.<span class="property">h</span>), d = img.<span class="property">data</span>;</span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">let</span> i = <span class="number">0</span>; i &lt; d.<span class="property">length</span>; i += <span class="number">4</span>) &#123;</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> k = <span class="number">0</span>; k &lt; <span class="number">3</span>; k++) d[i + k] = <span class="title class_">Math</span>.<span class="title function_">min</span>(<span class="number">255</span>, d[i + k] / (<span class="number">1</span> - a));</span><br><span class="line">&#125;</span><br><span class="line">ctx.<span class="title function_">putImageData</span>(img, r.<span class="property">x</span>, r.<span class="property">y</span>);</span><br></pre></td></tr></table></figure>
+
+<p><img src="https://s.poetries.top/uploads/2026/12/79f4ee6d60cdfe05.jpg" alt="rgba 0.9 的黑块，每个像素除以 0.1 之后，4827 清清楚楚"></p>
+<p>那组测试里也有个案例，对方换了一种半透明水印式的打码，模型按颜色通道拆开看，就发现了人眼看不到的残留。具体怎么拆的原文没细说，但道理和上面一样，只要原像素还参与了计算，就有办法算回去。</p>
+<h2 id="Sentry-和-Flameshot-是怎么做的"><a href="#Sentry-和-Flameshot-是怎么做的" class="headerlink" title="Sentry 和 Flameshot 是怎么做的"></a><code>Sentry</code> 和 <code>Flameshot</code> 是怎么做的</h2><p>那成熟的开源项目是怎么写的？我翻了两个。</p>
+<p><code>Sentry</code> 的 <code>JavaScript SDK</code> 里有个用户反馈组件，截图后可以用「<code>Hide</code>」工具盖住敏感区域。源码在 <code>packages/feedback/src/screenshot/components/ScreenshotEditor.tsx</code>。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/61ac76e9018b47f2.jpg" alt="Sentry 反馈组件的源码，Hide 工具是完全不透明的 rgb(0,0,0) 填充，导出时把截图和标注层画进同一块 outputBuffer"></p>
+<p>两个细节值得抄。一是 <code>Hide</code> 用的是 <code>rgb(0, 0, 0)</code>，没有 <code>alpha</code>。二是截图和标注分两层画，提交前把两层合成到同一块 <code>outputBuffer</code> 再导出，交出去的只有合成后的像素。</p>
+<p><code>Sentry</code> 的会话回放也是一个思路，文档里写得很清楚，默认 <code>maskAllText</code> 和 <code>blockAllMedia</code> 都是 <code>true</code>，而且掩码发生在浏览器端，数据发给服务器之前就处理掉了。</p>
+<p>另一个是截图工具 <code>Flameshot</code>。它的像素化工具源码注释里直接引了 <code>Unredacter</code>，说像素化保护不了选区内容，所以改用「伪像素化」，只用选区外沿一圈的颜色生成马赛克效果，选区内部的像素完全不参与计算，自然也就还原不出来。</p>
+<p><code>HN</code> 上有条评论把这个原则说得很干脆，大意是打码的输出不应该是敏感区域像素的函数，信息要被替换，而不是被修改。</p>
+<p>我觉得这句话可以直接当判断标准。</p>
+<p><strong>打码的输出，不能是原像素算出来的。</strong></p>
+<p>拿你们组件里的打码函数过一遍，只要它读了选区内的像素，就是不安全的。</p>
+<h2 id="可以直接抄的-redactImage"><a href="#可以直接抄的-redactImage" class="headerlink" title="可以直接抄的 redactImage"></a>可以直接抄的 <code>redactImage</code></h2><p>按上面这些原则，我写了一个打码导出函数，在 <code>Chromium 159</code> 里跑过。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * 截图打码导出：纯色覆盖 → 只导出合成后的像素 → 导出后自检</span></span><br><span class="line"><span class="comment"> * rects 用原图像素坐标（不是页面 CSS 坐标）</span></span><br><span class="line"><span class="comment"> */</span></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">async</span> <span class="keyword">function</span> <span class="title function_">redactImage</span>(<span class="params">file, rects, &#123; pad = <span class="number">4</span>, color = <span class="string">&#x27;#000&#x27;</span>, type = <span class="string">&#x27;image/png&#x27;</span>, quality = <span class="number">0.92</span> &#125; = &#123;&#125;</span>) &#123;</span><br><span class="line">  <span class="comment">// 1. 解码成位图：按 EXIF 方向摆正，原文件的元数据不会跟着进 canvas</span></span><br><span class="line">  <span class="keyword">const</span> bitmap = <span class="keyword">await</span> <span class="title function_">createImageBitmap</span>(file, &#123; <span class="attr">imageOrientation</span>: <span class="string">&#x27;from-image&#x27;</span> &#125;);</span><br><span class="line">  <span class="keyword">const</span> canvas = <span class="keyword">new</span> <span class="title class_">OffscreenCanvas</span>(bitmap.<span class="property">width</span>, bitmap.<span class="property">height</span>);</span><br><span class="line">  <span class="keyword">const</span> ctx = canvas.<span class="title function_">getContext</span>(<span class="string">&#x27;2d&#x27;</span>, &#123; <span class="attr">alpha</span>: <span class="literal">false</span>, <span class="attr">willReadFrequently</span>: <span class="literal">true</span> &#125;);</span><br><span class="line">  ctx.<span class="title function_">drawImage</span>(bitmap, <span class="number">0</span>, <span class="number">0</span>);</span><br><span class="line">  bitmap.<span class="title function_">close</span>();</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 2. 纯色、完全不透明地盖住，四周外扩几像素，防止笔画边缘露出来</span></span><br><span class="line">  ctx.<span class="title function_">save</span>();</span><br><span class="line">  ctx.<span class="property">globalAlpha</span> = <span class="number">1</span>;</span><br><span class="line">  ctx.<span class="property">globalCompositeOperation</span> = <span class="string">&#x27;source-over&#x27;</span>;</span><br><span class="line">  ctx.<span class="property">filter</span> = <span class="string">&#x27;none&#x27;</span>;</span><br><span class="line">  ctx.<span class="property">fillStyle</span> = color;</span><br><span class="line">  <span class="keyword">const</span> boxes = rects.<span class="title function_">map</span>(<span class="function"><span class="params">r</span> =&gt;</span> (&#123;</span><br><span class="line">    <span class="attr">x</span>: <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, <span class="title class_">Math</span>.<span class="title function_">floor</span>(r.<span class="property">x</span> - pad)),</span><br><span class="line">    <span class="attr">y</span>: <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, <span class="title class_">Math</span>.<span class="title function_">floor</span>(r.<span class="property">y</span> - pad)),</span><br><span class="line">    <span class="attr">w</span>: <span class="title class_">Math</span>.<span class="title function_">min</span>(canvas.<span class="property">width</span>, <span class="title class_">Math</span>.<span class="title function_">ceil</span>(r.<span class="property">x</span> + r.<span class="property">w</span> + pad)) - <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, <span class="title class_">Math</span>.<span class="title function_">floor</span>(r.<span class="property">x</span> - pad)),</span><br><span class="line">    <span class="attr">h</span>: <span class="title class_">Math</span>.<span class="title function_">min</span>(canvas.<span class="property">height</span>, <span class="title class_">Math</span>.<span class="title function_">ceil</span>(r.<span class="property">y</span> + r.<span class="property">h</span> + pad)) - <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, <span class="title class_">Math</span>.<span class="title function_">floor</span>(r.<span class="property">y</span> - pad)),</span><br><span class="line">  &#125;)).<span class="title function_">filter</span>(<span class="function"><span class="params">b</span> =&gt;</span> b.<span class="property">w</span> &gt; <span class="number">0</span> &amp;&amp; b.<span class="property">h</span> &gt; <span class="number">0</span>); <span class="comment">// 整个落在画布外的框丢掉</span></span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> b <span class="keyword">of</span> boxes) ctx.<span class="title function_">fillRect</span>(b.<span class="property">x</span>, b.<span class="property">y</span>, b.<span class="property">w</span>, b.<span class="property">h</span>);</span><br><span class="line">  ctx.<span class="title function_">restore</span>();</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 3. 只导出这张合成后的画布：重新编码出一个全新的文件</span></span><br><span class="line">  <span class="keyword">const</span> blob = <span class="keyword">await</span> canvas.<span class="title function_">convertToBlob</span>(&#123; type, quality &#125;);</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 4. 自检：把导出的文件重新解码，确认每个打码框里只有一种颜色</span></span><br><span class="line">  <span class="comment">// JPEG 有损压缩会让黑块边缘几像素发虚，所以只查往里缩 8px（一个 JPEG 压缩块）的区域，并放宽容差</span></span><br><span class="line">  <span class="keyword">const</span> lossy = type === <span class="string">&#x27;image/jpeg&#x27;</span>;</span><br><span class="line">  <span class="keyword">await</span> <span class="title function_">assertRedacted</span>(blob, boxes, lossy ? <span class="number">8</span> : <span class="number">0</span>, lossy ? <span class="number">8</span> : <span class="number">0</span>);</span><br><span class="line">  <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">File</span>([blob], <span class="string">`redacted-<span class="subst">$&#123;<span class="built_in">Date</span>.now()&#125;</span>.<span class="subst">$&#123;type.split(<span class="string">&#x27;/&#x27;</span>)[<span class="number">1</span>]&#125;</span>`</span>, &#123; type &#125;);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">async</span> <span class="keyword">function</span> <span class="title function_">assertRedacted</span>(<span class="params">blob, boxes, tolerance = <span class="number">0</span>, inset = <span class="number">0</span></span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> bmp = <span class="keyword">await</span> <span class="title function_">createImageBitmap</span>(blob);</span><br><span class="line">  <span class="keyword">const</span> c = <span class="keyword">new</span> <span class="title class_">OffscreenCanvas</span>(bmp.<span class="property">width</span>, bmp.<span class="property">height</span>);</span><br><span class="line">  <span class="keyword">const</span> ctx = c.<span class="title function_">getContext</span>(<span class="string">&#x27;2d&#x27;</span>, &#123; <span class="attr">willReadFrequently</span>: <span class="literal">true</span> &#125;);</span><br><span class="line">  ctx.<span class="title function_">drawImage</span>(bmp, <span class="number">0</span>, <span class="number">0</span>);</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> b <span class="keyword">of</span> boxes) &#123;</span><br><span class="line">    <span class="keyword">if</span> (b.<span class="property">w</span> &lt;= inset * <span class="number">2</span> || b.<span class="property">h</span> &lt;= inset * <span class="number">2</span>) &#123;</span><br><span class="line">      <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">Error</span>(<span class="string">`打码框 (<span class="subst">$&#123;b.x&#125;</span>,<span class="subst">$&#123;b.y&#125;</span>,<span class="subst">$&#123;b.w&#125;</span>x<span class="subst">$&#123;b.h&#125;</span>) 太小，JPEG 下没法可靠自检，请改用 PNG 导出`</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">const</span> d = ctx.<span class="title function_">getImageData</span>(b.<span class="property">x</span> + inset, b.<span class="property">y</span> + inset, b.<span class="property">w</span> - inset * <span class="number">2</span>, b.<span class="property">h</span> - inset * <span class="number">2</span>).<span class="property">data</span>;</span><br><span class="line">    <span class="keyword">let</span> min = <span class="number">765</span>, max = <span class="number">0</span>;</span><br><span class="line">    <span class="keyword">for</span> (<span class="keyword">let</span> i = <span class="number">0</span>; i &lt; d.<span class="property">length</span>; i += <span class="number">4</span>) &#123;</span><br><span class="line">      <span class="keyword">const</span> v = d[i] + d[i + <span class="number">1</span>] + d[i + <span class="number">2</span>];</span><br><span class="line">      min = <span class="title class_">Math</span>.<span class="title function_">min</span>(min, v); max = <span class="title class_">Math</span>.<span class="title function_">max</span>(max, v);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">if</span> (max - min &gt; tolerance * <span class="number">3</span>) &#123;</span><br><span class="line">      <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">Error</span>(<span class="string">`打码框 (<span class="subst">$&#123;b.x&#125;</span>,<span class="subst">$&#123;b.y&#125;</span>,<span class="subst">$&#123;b.w&#125;</span>x<span class="subst">$&#123;b.h&#125;</span>) 里还有 <span class="subst">$&#123;max - min&#125;</span> 的亮度差，导出中止`</span>);</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>挑几个很多人可能没注意的地方说一下。</p>
+<p><code>globalAlpha</code>、<code>globalCompositeOperation</code>、<code>filter</code> 都显式重置了一遍。组件里别的代码改过画布状态，你的黑块可能悄悄变成半透明，这种 <code>bug</code> 肉眼看不出来。</p>
+<p><code>pad</code> 默认外扩 4 像素。抗锯齿会让笔画边缘多出一圈浅灰，框得刚刚好反而会露边。</p>
+<p>导出走的是 <code>convertToBlob</code>，画布重新编码出一个全新的文件。原文件里的 <code>EXIF</code>、文本块这些元数据不会跟过来。这一点有前车之鉴，2023 年的 <code>aCropalypse</code> 漏洞，<code>Pixel</code> 自带的 <code>Markup</code> 工具裁剪截图后没截断原文件，新图写在旧文件开头，后半截原图数据还留在文件尾巴上，报道说能恢复出约 80%。<code>Windows</code> 截图工具也出过同类问题。前端只要坚持「重新编码出新文件，不在原文件上改」，就不会掉进这个坑。</p>
+<p>最后的 <code>assertRedacted</code> 是我觉得最值的一步。它把导出的文件重新解码，检查每个框里是不是只有一种颜色，有亮度差就直接抛错，不让文件上传。导出 <code>JPEG</code> 时有损压缩会让黑块边缘发虚，所以检查区往里缩 8px、容差放宽到 8，这是我补测 <code>JPEG</code> 时才加上的。</p>
+<p>我造了一张带文本块元数据的原图测了一下，又故意把 <code>color</code> 改成半透明，再分别导出几种质量的 <code>JPEG</code>。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/506e06ef108cfd1c.jpg" alt="redactImage 验证结果，导出文件不再包含原图元数据，半透明遮罩被自检拦下，JPEG 0.92 到 0.5 都正常通过"></p>
+<p>原图 5055 字节，里面有 <code>SECRET-ORDER</code> 这串文本。导出后 3618 字节，搜不到了。改成 <code>rgba(0,0,0,0.9)</code> 之后，自检报「打码框里还有 66 的亮度差，导出中止」。<code>JPEG</code> 质量 0.92、0.7、0.5 都正常通过，半透明在 <code>JPEG</code> 下照样被拦。高度只有十几像素的小框，缩完 8px 就没剩什么可查的了，这种情况函数直接报错，让你改用 <code>PNG</code> 导出，而不是悄悄跳过。</p>
+<p>说实话，我一开始只往里缩了 2px，跑 <code>JPEG</code> 0.7 时正常的黑块也被拦了，亮度差 51，就是压缩在边缘糊出来的。<code>JPEG</code> 是按 8×8 的块压缩的，缩够一个块才稳。</p>
+<h2 id="产品非要马赛克的观感怎么办"><a href="#产品非要马赛克的观感怎么办" class="headerlink" title="产品非要马赛克的观感怎么办"></a>产品非要马赛克的观感怎么办</h2><p>纯黑块确实丑，设计同学多半会说「能不能还是马赛克那种感觉」。</p>
+<p>可以，照 <code>Flameshot</code> 的思路做伪马赛克。下面是我在实验里用的最小版本，只读选区上下两条边的颜色，按位置插值再加点随机噪声，选区内部一个像素都不读。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 伪马赛克：只用选区上下两条边的像素 + 随机噪声，内部像素不参与计算</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">pseudoMosaic</span>(<span class="params">canvas, r, block</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> ctx = canvas.<span class="title function_">getContext</span>(<span class="string">&#x27;2d&#x27;</span>, &#123; <span class="attr">willReadFrequently</span>: <span class="literal">true</span> &#125;);</span><br><span class="line">  <span class="keyword">const</span> top = ctx.<span class="title function_">getImageData</span>(r.<span class="property">x</span>, r.<span class="property">y</span> - <span class="number">1</span>, r.<span class="property">w</span>, <span class="number">1</span>).<span class="property">data</span>;</span><br><span class="line">  <span class="keyword">const</span> bottom = ctx.<span class="title function_">getImageData</span>(r.<span class="property">x</span>, r.<span class="property">y</span> + r.<span class="property">h</span>, r.<span class="property">w</span>, <span class="number">1</span>).<span class="property">data</span>;</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> by = <span class="number">0</span>; by &lt; r.<span class="property">h</span>; by += block) <span class="keyword">for</span> (<span class="keyword">let</span> bx = <span class="number">0</span>; bx &lt; r.<span class="property">w</span>; bx += block) &#123;</span><br><span class="line">    <span class="keyword">const</span> t = by / r.<span class="property">h</span>, i = <span class="title class_">Math</span>.<span class="title function_">min</span>(bx, r.<span class="property">w</span> - <span class="number">1</span>) * <span class="number">4</span>, noise = (<span class="title class_">Math</span>.<span class="title function_">random</span>() - <span class="number">0.5</span>) * <span class="number">40</span>;</span><br><span class="line">    <span class="keyword">const</span> <span class="title function_">ch</span> = k =&gt; <span class="title class_">Math</span>.<span class="title function_">round</span>(top[i + k] * (<span class="number">1</span> - t) + bottom[i + k] * t + noise);</span><br><span class="line">    ctx.<span class="property">fillStyle</span> = <span class="string">`rgb(<span class="subst">$&#123;ch(<span class="number">0</span>)&#125;</span>,<span class="subst">$&#123;ch(<span class="number">1</span>)&#125;</span>,<span class="subst">$&#123;ch(<span class="number">2</span>)&#125;</span>)`</span>;</span><br><span class="line">    ctx.<span class="title function_">fillRect</span>(r.<span class="property">x</span> + bx, r.<span class="property">y</span> + by, block, block);</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">return</span> canvas;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>上面那张对比图里，伪马赛克被枚举 1 万次，排第 1 的是 <code>2141</code>，换成 <code>0391</code> 那轮排第 1 的是 <code>0375</code>，跟原文毫无关系。</p>
+<p>它的代价是看起来有点「脏」，不像真马赛克那么规整。另外选区边缘本身要是压着敏感内容（比如框得太紧，上边沿正好切过一行字），外沿颜色也会带出一点信息，所以框要留余量。要我选，默认纯黑，伪马赛克做成可选样式。</p>
+<h2 id="我自己踩的两个坐标坑"><a href="#我自己踩的两个坐标坑" class="headerlink" title="我自己踩的两个坐标坑"></a>我自己踩的两个坐标坑</h2><p>代码写完我以为稳了，结果测试图一出来就发现不对。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/bf47a38e91e2f805.jpg" alt="同一个 redactImage，框偏 10px 露出半个 8，2 倍图用 CSS 坐标框跑到左上角，乘上 devicePixelRatio 之后才对"></p>
+<p>第一个坑，框偏了。我第一次手填的 x 是 150，订单号其实从 140 左右开始，框的左边界偏右了 10px，导出图左边露出了半个「8」。更要命的是，自检照样通过了，因为它只检查框里面干不干净，管不了框的位置对不对。</p>
+<p>第二个坑，2 倍屏。截图按 <code>devicePixelRatio</code> 放大了一倍，我拿页面上的 <code>CSS</code> 坐标去框，黑块跑到了左上角，只盖住「No」的上半截。这个坑我估计很多人都踩过，用户在页面上拖出来的框是 <code>CSS</code> 像素，截图是物理像素。</p>
+<p>修法是别让人手填坐标，能从 <code>DOM</code> 拿就从 <code>DOM</code> 拿。给敏感元素打个标记，截图时按元素框换算。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 把带 data-redact 的元素换成截图里的像素坐标</span></span><br><span class="line"><span class="comment">// scale = 截图宽度 / 页面 CSS 宽度（html2canvas 的 scale、截图库的 dpi 都会改它，别默认当 devicePixelRatio）</span></span><br><span class="line"><span class="comment">// 按整页截图算，加了滚动偏移；只截可视区就把 scrollX / scrollY 去掉</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">redactRectsFor</span>(<span class="params">scale, root = <span class="variable language_">document</span></span>) &#123;</span><br><span class="line">  <span class="keyword">return</span> [...root.<span class="title function_">querySelectorAll</span>(<span class="string">&#x27;[data-redact]&#x27;</span>)].<span class="title function_">map</span>(<span class="function"><span class="params">el</span> =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> r = el.<span class="title function_">getBoundingClientRect</span>();</span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">      <span class="attr">x</span>: (r.<span class="property">left</span> + <span class="variable language_">window</span>.<span class="property">scrollX</span>) * scale,</span><br><span class="line">      <span class="attr">y</span>: (r.<span class="property">top</span> + <span class="variable language_">window</span>.<span class="property">scrollY</span>) * scale,</span><br><span class="line">      <span class="attr">w</span>: r.<span class="property">width</span> * scale,</span><br><span class="line">      <span class="attr">h</span>: r.<span class="property">height</span> * scale,</span><br><span class="line">    &#125;;</span><br><span class="line">  &#125;);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 接入：截图 → 按 data-redact 元素算框 → 打码导出 → 上传</span></span><br><span class="line"><span class="keyword">const</span> shot = <span class="keyword">await</span> <span class="title function_">takeScreenshot</span>();               <span class="comment">// 你们现有的截图逻辑，返回 Blob</span></span><br><span class="line"><span class="keyword">const</span> &#123; <span class="attr">width</span>: shotWidth &#125; = <span class="keyword">await</span> <span class="title function_">createImageBitmap</span>(shot);</span><br><span class="line"><span class="keyword">const</span> scale = shotWidth / <span class="variable language_">document</span>.<span class="property">documentElement</span>.<span class="property">scrollWidth</span>; <span class="comment">// 截图实际倍率</span></span><br><span class="line"><span class="keyword">const</span> safe = <span class="keyword">await</span> <span class="title function_">redactImage</span>(shot, <span class="title function_">redactRectsFor</span>(scale));</span><br><span class="line"><span class="keyword">await</span> <span class="title function_">upload</span>(safe);                                <span class="comment">// 只上传打码后的新文件</span></span><br></pre></td></tr></table></figure>
+
+<p>我在 <code>deviceScaleFactor: 2</code> 的页面上测过，算出来的框是 <code>x: 243.56, w: 342.59</code>，正好是 <code>CSS</code> 坐标的两倍，导出图里手机号整段被盖住。这里 <code>scale</code> 我特意做成必传，因为截图倍率不一定等于 <code>devicePixelRatio</code>，截图库的 <code>scale</code> 参数、<code>Sentry</code> 截图里的 <code>dpi</code> 都会改它，最稳的算法是截图宽度除以页面 CSS 宽度。用户在页面上手动拖的框，也要乘上同一个倍率再传进来。</p>
+<h2 id="导出之外，原图还会从哪漏出去"><a href="#导出之外，原图还会从哪漏出去" class="headerlink" title="导出之外，原图还会从哪漏出去"></a>导出之外，原图还会从哪漏出去</h2><p>打码函数写对了，原图也可能从别的地方漏出去。这几个是我觉得最常见的。</p>
+<p>标注层单独存。有的标注工具为了能「撤销」「再编辑」，存的是 <code>&#123; src: 原图地址, rects: [...] &#125;</code>，展示时再把黑块画上去。看着打码了，原图 <code>URL</code> 一拿就是干净的。要能再编辑，就把原图留在本地内存里，服务端只收合成后的文件。</p>
+<p>原图先传了一份。有的流程截完图先上传原图拿 <code>URL</code>，再在后台打码。哪怕后面删了，<code>CDN</code> 缓存、日志、对象存储的版本历史里可能都还有。</p>
+<p><code>DOM</code> 被采集。前面说的 <code>filter: blur()</code>，以及会话回放、录屏这类工具，如果采的是 <code>DOM</code> 而不是像素，就得在采集侧掩码，像 <code>Sentry</code> 那样默认遮掉文字和媒体。</p>
+<p>周边信息。打码只盖了正文，标题栏、通知、文件名、缩略图里有同一个手机号，等于白盖。重复出现的值要一起盖。</p>
+<h2 id="上线前对照这张表"><a href="#上线前对照这张表" class="headerlink" title="上线前对照这张表"></a>上线前对照这张表</h2><table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>不合格的样子</th>
+<th>合格的样子</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>打码方式</td>
+<td>马赛克、模糊、<code>rgba</code> 半透明</td>
+<td>默认不透明纯色，伪马赛克只当可选样式</td>
+</tr>
+<tr>
+<td>画布状态</td>
+<td>沿用外部的 <code>globalAlpha</code>、<code>filter</code></td>
+<td>打码前显式重置</td>
+</tr>
+<tr>
+<td>框的范围</td>
+<td>刚好贴着文字</td>
+<td>外扩几像素，重复出现的值一起盖</td>
+</tr>
+<tr>
+<td>坐标</td>
+<td>拿 <code>CSS</code> 坐标直接用</td>
+<td>乘以截图缩放比，最好从 <code>DOM</code> 元素算</td>
+</tr>
+<tr>
+<td>导出</td>
+<td>原图 + 标注层分开存</td>
+<td>合成后重新编码出新文件</td>
+</tr>
+<tr>
+<td>原图</td>
+<td>先上传原图再打码</td>
+<td>原图只在本地，服务端只收打码后的文件</td>
+</tr>
+<tr>
+<td>自检</td>
+<td>没有</td>
+<td>重新解码导出文件，框内只有一种颜色才放行</td>
+</tr>
+<tr>
+<td><code>DOM</code> 采集</td>
+<td><code>CSS</code> <code>filter</code> 打码</td>
+<td>采集侧掩码，文字不进数据</td>
+</tr>
+</tbody></table>
+<p>说实话，我的读法是，带截图上传的产品，这次都值得把打码组件翻出来看一眼。改动量不大，核心就是把读选区像素的那几行换成纯色填充，再加一个导出自检。</p>
+<p>马赛克能不能被解，以前是「理论上可以」，现在是「丢给模型试试」。黑块是丑了点，但它是这几种写法里最省心的一个，不用操心边沿取色，也不用操心块大小，你猜什么都对不上。</p>
+<h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul>
+<li>Hill, Zhou, Saul, Shacham. On the (In)effectiveness of Mosaicing and Blurring as Tools for Document Redaction. PoPETs 2016: <a href="https://petsymposium.org/popets/2016/popets-2016-0047.php">https://petsymposium.org/popets/2016/popets-2016-0047.php</a></li>
+<li>Bishop Fox, Never Use Text Pixelation To Redact Sensitive Information: <a href="https://bishopfox.com/blog/unredacter-tool-never-pixelation">https://bishopfox.com/blog/unredacter-tool-never-pixelation</a></li>
+<li>BishopFox&#x2F;unredacter: <a href="https://github.com/BishopFox/unredacter">https://github.com/BishopFox/unredacter</a></li>
+<li>Sentry 反馈组件截图编辑器源码: <a href="https://github.com/getsentry/sentry-javascript/blob/develop/packages/feedback/src/screenshot/components/ScreenshotEditor.tsx">https://github.com/getsentry/sentry-javascript/blob/develop/packages/feedback/src/screenshot/components/ScreenshotEditor.tsx</a></li>
+<li>Sentry Session Replay 隐私配置: <a href="https://docs.sentry.io/platforms/javascript/session-replay/privacy/">https://docs.sentry.io/platforms/javascript/session-replay/privacy/</a></li>
+<li>Flameshot 像素化工具源码: <a href="https://github.com/flameshot-org/flameshot/blob/master/src/tools/pixelate/pixelatetool.cpp">https://github.com/flameshot-org/flameshot/blob/master/src/tools/pixelate/pixelatetool.cpp</a></li>
+<li>aCropalypse（CVE-2023-21036）: <a href="https://en.wikipedia.org/wiki/ACropalypse">https://en.wikipedia.org/wiki/ACropalypse</a></li>
+<li>12 月 17 日 X 上的马赛克还原测试长文: <a href="https://x.com/Khazix0918/status/2133357909954416938">https://x.com/Khazix0918/status/2133357909954416938</a></li>
+<li>HN 讨论 Never Use Pixelation to Hide Sensitive Text: <a href="https://news.ycombinator.com/item?id=46345412">https://news.ycombinator.com/item?id=46345412</a></li>
+<li>MDN OffscreenCanvas.convertToBlob: <a href="https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas/convertToBlob">https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas/convertToBlob</a></li>
+</ul>
+<!-- PROMO:START -->
+
+<hr>
+<h2 id="写在最后"><a href="#写在最后" class="headerlink" title="写在最后"></a>写在最后</h2><p>如果觉得这篇内容对你有帮助，我想请你帮我 2 个小忙：</p>
+<ul>
+<li>关注「<strong>程序员poetry</strong>」公众号，每天分享 AI 编程实战：新工具实测、踩坑记录和能直接抄的配置</li>
+<li>订阅「<strong>AI 编程日报</strong>」<a href="https://feinterview.poetries.top/ai-monitor">feinterview.poetries.top&#x2F;ai-monitor</a>，每天 5 分钟跟上 AI 编程圈的大事</li>
+</ul>
+<!-- PROMO:END -->
+
+      </div>
+    
+  </div>
+
+</article>
+
+<!-- <button class="assist-btn2 circle" id="assist_btn2" title="点亮屏幕" style="left: 27px; top: 152px;">
+  <i class="iconfont" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button>
+<button class="assist-btn1 circle" id="assist_btn1" title="关闭屏幕亮度" style="left: 27px; top: 152px;">
+  <i class="iconfont toc-title" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button> -->
+
+
+<script src="//cdn.bootcss.com/jquery/3.1.1/jquery.min.js"></script>	
+
+<script src="https://my.openwrite.cn/js/readmore.js" type="text/javascript"></script>
+<script>
+  function getCookie(key) {
+    if (document.cookie.length > 0) {
+      var start = document.cookie.indexOf(key + "=");
+      if (start !== -1) {
+        start = start + key.length + 1;
+        var end = document.cookie.indexOf(";", start);
+        if (end === -1) end = document.cookie.length;
+        return unescape(document.cookie.substring(start, end));
+      }
+    }
+    return "";
+  }
+  const feToken = getCookie('fe-token');
+  const btw = new BTWPlugin();
+  console.log('ft', feToken)
+  if(!feToken) {
+    btw.init({
+      id: "container",
+      blogId: "22699-1592137983091-414",
+      name: "前端进阶之旅",
+      qrcode: "https://s.poetries.top/uploads/2025/09/0359871bf58e4c40.png",
+      keyword: "3a3b3c",
+    });
+  }
+</script>
+
+<script type="text/javascript">
+
+// white theme
+var body = {color: "#555", background: "#000"};
+var a_tag = {color: "#222"};
+var header = { background: "#222"};
+var logo_line_i = {background: "#222"};
+// var post_code = {background: "#eee", color: "#222"};
+
+function switch_theme() {
+ $("body").css(body);
+ $("a:not('.links-of-author-item a, .site-state-item a, .site-state-posts a, .feed-link a, .motion-element a, .post-tags a, .show-commit-cls a, #donate_board a')").css(a_tag);
+ $(".header, .footer").css(header);
+ $(".logo-line-before i, .logo-line-after i").css(logo_line_i);
+ //$(".post code").css(post_code);
+ $("#idhyt-surprise-ball #idhyt-surprise-ball-animation .drag").css(a_tag);
+ $(".post-title-link, .posts-expand .post-meta, .post-comments-count, .disqus-comment-count, .post-category a, .post-nav-next a, .post-nav-item a").css(a_tag);
+ 
+ // $("code").css({color: '#c5c8c6', background: '#1d1f21'});
+ //$("#assist_btn1").hide(1500);
+}
+
+$(function () {
+$("#assist_btn2").css("display","none");
+ $("#assist_btn1").click(function() {
+     switch_theme();
+$("div#toc.toc-article").css({
+ "background":"#eaeaea",
+ "opacity":1
+});
+$(".toc-article ol").show();
+$("#toc.toc-article .toc-title").css("color","#a98602");
+$("#assist_btn1").css("display","none");
+$("#assist_btn2").css("display","block");
+ });
+$("#assist_btn2").click(function() {
+$("#assist_btn2").css("display","none");
+$("#assist_btn1").css("display","block");
+$("body").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+     $(".header, .footer").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+$(".toc-article ol").toggle(1000);
+ });
+});
+
+
+//背景随机
+
+var Y, O, E, L, B, C, T, z, N, S, A, I;
+!function() {
+var e = function() {
+for (O.clearRect(0, 0, L, B), T = [{
+x: 0,
+y: .7 * B + C
+}, {
+x: 0,
+y: .7 * B - C
+}]; T[1].x < L + C;) t(T[0], T[1])
+}, t = function(e, t) {
+O.beginPath(), O.moveTo(e.x, e.y), O.lineTo(t.x, t.y);
+var n = t.x + (2 * I() - .25) * C,
+ r = a(t.y);
+O.lineTo(n, r), O.closePath(), N -= S / -50, O.fillStyle = "#" + (127 * A(N) + 128 << 16 | 127 * A(N + S / 3) + 128 << 8 | 127 * A(N + S / 3 * 2) + 128).toString(16), O.fill(), T[0] = T[1], T[1] = {
+ x: n,
+ y: r
+}
+}, a = function n(e) {
+var t = e + (2 * I() - 1.1) * C;
+return t > B || t < 0 ? n(e) : t
+};
+Y = document.getElementById("evanyou"), O = Y.getContext("2d"), E = window.devicePixelRatio || 1, L = window.innerWidth, B = window.innerHeight, C = 90, z = Math, N = 0, S = 2 * z.PI, A = z.cos, I = z.random, Y.width = L * E, Y.height = B * E, O.scale(E, E), O.globalAlpha = .6, document.onclick = e, document.ontouchstart = e, e()
+}()
+
+   
+$("#toc-eye").click(function(){
+$("#toc.toc-article").toggle(1000);
+});
+
+</script>
+
+
+   
+  <div class="text-center donation">
+    <div class="inner-donation">
+      <span class="btn-donation">支持一下</span>
+      <div class="donation-body">
+        <div class="tip text-center">扫一扫，支持poetries</div>
+        <ul>
+        
+          <li class="item">
+            
+              <span>微信扫一扫</span>
+            
+            <img src="/images/weixin.jpg" alt="">
+          </li>
+        
+          <li class="item">
+            
+              <span>支付宝扫一扫</span>
+            
+            <img src="/images/zhifubao.jpg" alt="">
+          </li>
+        
+        </ul>
+      </div>
+    </div>
+  </div>
+
+
+   
+  <div class="box-prev-next clearfix">
+    <a class="show pull-left" href="/2026/12/17/thariq-agent-five-steps-spec-mockup/">
+        <i class="icon icon-angle-left"></i>
+    </a>
+    <a class="hide pull-right" href="/">
+        <i class="icon icon-angle-right"></i>
+    </a>
+  </div>
+
+
+
+
+</div>
+
+
+  <a id="backTop" class="back-top">
+    <i class="icon-angle-up"></i>
+  </a>
+
+
+
+
+  <div class="modal" id="modal">
+  <span id="cover" class="cover hide"></span>
+  <div id="modal-dialog" class="modal-dialog hide-dialog">
+    <div class="modal-header">
+      <span id="close" class="btn-close">关闭</span>
+    </div>
+    <hr>
+    <div class="modal-body">
+      <ul class="list-toolbox">
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/archives/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              博客
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/categories/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              分类
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/tags/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              标签
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/search/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              搜索
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/link/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              友链
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/about/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              关于
+            </a>
+          </li>
+        
+      </ul>
+
+    </div>
+  </div>
+</div>
+
+
+
+  
+      <div class="fexo-comments comments-post">
+    
+
+    
+
+    
+    
+
+    
+
+    
+    
+
+    
+
+<!-- Gitalk评论插件通用代码 -->
+<div id="gitalk-container"></div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+<script src="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+<script>
+const gitalk = new Gitalk({
+  clientID: '5567a2c4abb858009d96',
+  clientSecret: 'b9039ec056cf5c2346b3cdb63308a28c163f91e5',
+  repo: 'poetries.github.io',
+  owner: 'poetries',
+  // 在这里设置一下截取前50个字符串, 这是因为 github 对 label 的长度有了要求, 如果超过
+  // 50个字符串则会报错.
+  // id: location.pathname.split('/').pop().substring(0, 49),
+  id: location.pathname,
+  admin: ['poetries'],
+  // facebook-like distraction free mode
+  distractionFreeMode: false
+})
+gitalk.render('gitalk-container')
+</script>
+<!-- Gitalk代码结束 -->
+
+
+
+  </div>
+
+  
+
+  <script type="text/javascript">
+  function loadScript(url, callback) {
+    var script = document.createElement('script')
+    script.type = 'text/javascript';
+
+    if (script.readyState) { //IE
+      script.onreadystatechange = function() {
+        if (script.readyState == 'loaded' ||
+          script.readyState == 'complete') {
+          script.onreadystatechange = null;
+          callback();
+        }
+      };
+    } else { //Others
+      script.onload = function() {
+        callback();
+      };
+    }
+
+    script.src = url;
+    document.getElementsByTagName('head')[0].appendChild(script);
+  }
+
+  window.onload = function() {
+    loadScript('/js/bundle.js?235683', function() {
+      // load success
+    });
+  }
+</script>
+
+
+  <!-- 页面点击小红心 -->
+  <script type="text/javascript" src="/js/clicklove.js"></script>
+ 
+  
+</body>
+</html>
