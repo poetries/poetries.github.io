@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+
+
+  <html class="dark page-post">
+
+
+<head>
+  <meta charset="utf-8">
+  
+  <title>Rattle 爆火 9k Stars！Anthropic 为 AI 写代码造了门新语言 | 程序员Poetry&#39;s Blog</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+  
+    <meta name="keywords" content="AI 编程,Anthropic,Rattle,形式化验证," />
+  
+
+  <meta name="description" content="Anthropic 开源了类 Rust 的编程语言 Rattle，目标是让 AI 写的代码一路被数学证明到 x86 机器码。这篇按官方仓库和作者在 HN 上的回复讲清：它是什么、为什么一家大模型公司要造语言、三件套怎么做到端到端验证、zlib 和光追 Demo 的真实数据、官方自己列出的漏洞，以及开源第二天就被挑出的">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Rattle 爆火 9k Stars！Anthropic 为 AI 写代码造了门新语言">
+<meta property="og:url" content="http://blog.poetries.top/2026/12/19/anthropic-rattle-verified-language/index.html">
+<meta property="og:site_name" content="程序员Poetry&#39;s Blog">
+<meta property="og:description" content="Anthropic 开源了类 Rust 的编程语言 Rattle，目标是让 AI 写的代码一路被数学证明到 x86 机器码。这篇按官方仓库和作者在 HN 上的回复讲清：它是什么、为什么一家大模型公司要造语言、三件套怎么做到端到端验证、zlib 和光追 Demo 的真实数据、官方自己列出的漏洞，以及开源第二天就被挑出的">
+<meta property="og:locale">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/1c1fe660e254585f.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/ab3e73a7243650b6.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/ab305460a7603f4f.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/f576f14ad17bc258.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/5e288ec1fcb86e77.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/768ce360fdaa08ff.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/846f32dc69a354be.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/107cb3294b78649a.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/c50e86ccc9bdc0fe.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/b462012979685a92.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/201983bee0c66359.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/5b0d057ac6a8649f.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/415afe3dbd40e9b8.jpg">
+<meta property="article:published_time" content="2026-12-19T03:04:47.000Z">
+<meta property="article:modified_time" content="2026-12-19T03:32:27.527Z">
+<meta property="article:author" content="Poetry">
+<meta property="article:tag" content="AI 编程">
+<meta property="article:tag" content="Anthropic">
+<meta property="article:tag" content="Rattle">
+<meta property="article:tag" content="形式化验证">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://s.poetries.top/uploads/2026/12/1c1fe660e254585f.png">
+
+  
+
+  
+    <link rel="icon" href="/images/logo.webp">
+  
+
+  <link href="/css/styles.css?v=c114cbeddx" rel="stylesheet">
+<link href="/css/other.css?v=c114cbeddx" rel="stylesheet">
+
+
+  
+    
+<link rel="stylesheet" href="/css/personal-style.css">
+
+  
+
+  
+
+  
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "//hm.baidu.com/hm.js?5081f3afc8d94338e79d319c8b632b31";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+  
+  <script type="text/javascript">
+	(function(){
+	    var bp = document.createElement('script');
+	    var curProtocol = window.location.protocol.split(':')[0];
+	    if (curProtocol === 'https') {
+	        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+	    }
+	    else {
+	        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+	    }
+	    var s = document.getElementsByTagName("script")[0];
+	    s.parentNode.insertBefore(bp, s);
+	})();
+  </script>
+
+
+
+  
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <link rel="stylesheet" href="//cdn.bootcss.com/font-awesome/4.3.0/css/font-awesome.min.css">
+  
+
+  <!-- 聊天系统 -->
+  
+    
+   <link type="text/css" rel="stylesheet" href="/renxi/default.css">
+   <style>
+      #modal {
+        position: static !important;
+      }
+      .filter {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #fe5757;
+        animation: colorChange 30s ease-in-out infinite;
+        animation-fill-mode: both;
+        mix-blend-mode: overlay;
+      }
+  
+      @keyframes colorChange {
+        0%, 100% {
+            opacity: 0;
+        }
+        50% {
+            opacity: .9;
+        }
+      }
+   </style>
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="程序员Poetry's Blog" type="application/atom+xml">
+</head>
+
+<body>
+  
+  
+    <span id="toolbox-mobile" class="toolbox-mobile">导航</span>
+  
+
+  <div class="post-header CENTER">
+   
+  <div class="toolbox">
+    <a class="toolbox-entry" href="/">
+      <span class="toolbox-entry-text">导航</span>
+      <i class="icon-angle-down"></i>
+      <i class="icon-home"></i>
+    </a>
+    <ul class="list-toolbox">
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/archives/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            博客
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/categories/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            分类
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/tags/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            标签
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/search/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            搜索
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/link/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            友链
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/about/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            关于
+          </a>
+        </li>
+      
+    </ul>
+  </div>
+
+
+</div>
+
+
+  <div id="toc" class="toc-article">
+    <strong class="toc-title">文章目录<i class="iconfont toc-title" style="display:inline-block;color:#87998d;width:20px;height:20px;">&#xf004b;</i></strong>
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#Rattle-%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-text">Rattle 到底是什么？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%AE%B6%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%85%AC%E5%8F%B8%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E8%87%AA%E5%B7%B1%E9%80%A0%E8%AF%AD%E8%A8%80%EF%BC%9F"><span class="toc-text">一家大模型公司，为什么要自己造语言？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%BB%B6%E5%A5%97%EF%BC%9A%E6%80%8E%E4%B9%88%E4%B8%80%E8%B7%AF%E8%AF%81%E5%88%B0-x86-%E5%AD%97%E8%8A%82%EF%BC%9F"><span class="toc-text">三件套：怎么一路证到 x86 字节？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA-Demo%EF%BC%9A%E8%AF%81%E6%98%8E%E8%BF%87%E7%9A%84%E4%BB%A3%E7%A0%81%E4%B9%9F%E5%8F%AF%E4%BB%A5%E5%BE%88%E5%BF%AB"><span class="toc-text">三个 Demo：证明过的代码也可以很快</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%98%E6%96%B9%E8%87%AA%E5%B7%B1%E5%88%97%E7%9A%84%E6%BC%8F%E6%B4%9E%E6%B8%85%E5%8D%95"><span class="toc-text">官方自己列的漏洞清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#HN-%E4%B8%8A%E5%9C%A8%E5%90%B5%E4%BB%80%E4%B9%88"><span class="toc-text">HN 上在吵什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%B9%E6%99%AE%E9%80%9A%E5%BC%80%E5%8F%91%E8%80%85%E5%92%8C%E5%89%8D%E7%AB%AF%E6%9C%89%E4%BB%80%E4%B9%88%E5%BD%B1%E5%93%8D"><span class="toc-text">对普通开发者和前端有什么影响</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-text">最后</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-text">参考</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E5%9C%A8%E6%9C%80%E5%90%8E"><span class="toc-text">写在最后</span></a></li></ol>
+  </div>
+  
+
+
+
+
+<div class="content content-post CENTER">
+   <!-- canvas 彩带 -->
+<canvas id="evanyou" width="1302" height="678" style="position: fixed;width: 100%;height: 100%;top: 0;left:0;z-index:-1;"></canvas>
+
+<div class="qrcode_container">
+  <a href="https://feinterview.poetries.top/" target="_blank" class="fe-guide-card">
+    <span class="fe-guide-badge">NEW</span>
+    <div class="fe-guide-card-inner">
+      <div class="fe-guide-icon">🚀</div>
+      <h4>前端系统进阶指南</h4>
+      <p class="fe-guide-desc">系统化学习前端知识</p>
+      <div class="fe-guide-arrow">→</div>
+    </div>
+  </a>
+  <div class="tencent_code">
+    <h4>关注公众号</h4> 
+    <img src="/images/gongzhonghao.webp" alt="公众号：前端进阶之旅">
+  </div> 
+</div>
+
+<article id="post-anthropic-rattle-verified-language" class="article article-type-post" itemprop="blogPost">
+  <header class="article-header" style="position:relative;">
+    <h1 class="post-title">Rattle 爆火 9k Stars！Anthropic 为 AI 写代码造了门新语言</h1>
+
+    <div class="article-meta">
+      <span>
+        <i class="icon-calendar"></i>
+        <span>2026.12.19</span>
+      </span>
+
+      
+        <span class="article-author">
+          <i class="icon-user"></i>
+          <span>Poetry</span>
+        </span>
+      
+
+      
+  <span class="article-category">
+    <i class="icon-list"></i>
+    <a class="article-category-link" href="/categories/Front-End/">Front-End</a>
+  </span>
+
+
+
+      
+
+      
+      <i class="fa fa-eye"></i> 
+        <span id="busuanzi_container_page_pv">
+           &nbsp热度 <span id="busuanzi_value_page_pv">
+           <i class="fa fa-spinner fa-spin"></i></span>℃
+        </span>
+      
+      
+       
+          <span class="post-count">
+            <i class="fa fa-file-word-o"></i>&nbsp
+            <span>字数统计 6k字</span>
+          </span>
+
+          <span class="post-count">
+            <i class="fa fa-columns"></i>&nbsp
+            <span>阅读时长 23分</span>
+          </span>
+      
+      
+    </div>
+
+    <i class="iconfont" id="toc-eye" style="display:inline-block;color:#b36619;position:absolute;top:20px;right:-11px;cursor:pointer;
+    font-size: 24px;">&#xe61c;</i>
+
+  </header>
+
+  <div class="article-content">
+    
+      <div id="container">
+        <blockquote>
+<p>文章首发于: <a href="https://feinterview.poetries.top/blog/anthropic-rattle-verified-language">https://feinterview.poetries.top/blog/anthropic-rattle-verified-language</a></p>
+</blockquote>
+<p><img src="https://s.poetries.top/uploads/2026/12/1c1fe660e254585f.png" alt="Rattle 爆火 9k Stars！Anthropic 为 AI 写代码造了门新语言"></p>
+<p>12 月 17 日，Anthropic 在 GitHub 上放出了一个新仓库，<code>anthropics/rattle</code>。</p>
+<p>一门新的编程语言。不到两天，Stars 涨到 9.1k，Fork 448，在 Hacker News 上拿了 572 分、356 条评论。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/ab3e73a7243650b6.jpg" alt="GitHub 上的 anthropics&#x2F;rattle 仓库首页，12 月 19 日上午 9.1k Stars"></p>
+<p><img src="https://s.poetries.top/uploads/2026/12/ab305460a7603f4f.png" alt="Hacker News 讨论帖，572 分，356 条评论"></p>
+<p>点开 README，第一行先泼了盆冷水。研究预览版，不维护，不接受贡献，没做过安全审计。</p>
+<p>说实话，第一眼看到我也有点懵，就这么一个「不打算让你用」的仓库，为什么能吵成这样？因为它想回答一个所有用 AI 写代码的人都绕不开的问题。AI 一分钟写一万行，谁来保证它是对的？</p>
+<p>Anthropic 给的答案是别靠人看了，让数学来证明，而且一路证到 CPU 上真正跑的机器码。</p>
+<p>先说明一点，Rattle 只支持 x86-64 Linux，从源码自举编译要 4 到 6 小时。我的电脑是 arm64 的 Mac，没有在本机编译成功。下文的数据和截图都来自官方仓库、文档和 HN 讨论，每一处都标了出处。</p>
+<h2 id="Rattle-到底是什么？"><a href="#Rattle-到底是什么？" class="headerlink" title="Rattle 到底是什么？"></a>Rattle 到底是什么？</h2><p>一句话概括，它长得像 Rust，但每个函数都能挂上一份「合同」，编译器要证明代码确实履行了合同，才肯放行。</p>
+<p>README 里的定义是「类 Rust 的依赖类型语言」。语法、类型系统、中间表示 MIR、标准库都照着 Rust 来，借用检查器走的是 Rust 社区的 Polonius 路线。区别在函数签名后面多了两个子句。</p>
+<ul>
+<li><code>requires</code>，调用方必须保证的前提</li>
+<li><code>ensures</code>，函数承诺给出的结果</li>
+</ul>
+<p>README 开头就是一个例子，<code>Vec</code> 的取值函数。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/f576f14ad17bc258.png" alt="README 里的示例，Vec::at 靠 requires 证明下标不越界，所以不做运行时边界检查"></p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">#[total]</span><br><span class="line">pub fn at(&amp;self, index: usize) -&gt; &amp;T</span><br><span class="line">    requires &#123; index &lt; length self.now &#125;</span><br><span class="line">    ensures &#123; specs.IsAt self.now index result.now &#125;</span><br><span class="line">&#123;</span><br><span class="line">    unsafe &#123; &amp;*self.buffer.as_ptr().add(index) &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>注意函数体里是一段 <code>unsafe</code> 裸指针操作，没有边界检查。在 Rust 里这么写，越界了就是未定义行为。在 Rattle 里，<code>requires</code> 把「下标不越界」的举证责任推给了每一个调用方，谁调用 <code>at</code>，谁就得在编译期证明自己传的 <code>index</code> 小于长度。证不出来，编译不过。</p>
+<p>所以它敢省掉运行时检查。安全不是靠运行时兜底，是靠编译期证明。</p>
+<p>官方给 Rattle 定了三个目标。</p>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>README 原话的意思</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>正确性</td>
+<td>默认保证内存安全，能扩展到大型系统的功能正确性证明，一直证到处理器上跑的可执行文件字节</td>
+</tr>
+<tr>
+<td>编译快</td>
+<td>debug 构建比 Rust 快 10 倍，增量模式下从改代码到出二进制不到 100 毫秒</td>
+</tr>
+<tr>
+<td>运行快</td>
+<td>自带一个完全验证过的 O3 优化后端，性能对标 LLVM O3</td>
+</tr>
+</tbody></table>
+<p>第二条和第三条目前还是目标，不是承诺。编译快 10 倍这件事，官方没给基准数据，我也还没在本机验证过，先当愿景看就行。</p>
+<h2 id="一家大模型公司，为什么要自己造语言？"><a href="#一家大模型公司，为什么要自己造语言？" class="headerlink" title="一家大模型公司，为什么要自己造语言？"></a>一家大模型公司，为什么要自己造语言？</h2><p>README 里有一句话把动机说得很直白。</p>
+<blockquote>
+<p>We believe formal verification of programs is a critical technology for enabling the correct and secure development of software when LLMs write most code.</p>
+</blockquote>
+<p>大意是，当大部分代码由大模型来写，形式化验证会成为保证软件正确和安全的关键技术。</p>
+<p>过去三十年，编程语言一直在替人脑兜底。垃圾回收帮你管内存，静态类型帮你查拼写，Rust 的借用检查帮你防数据竞争。瓶颈在「人写得慢、写得错」。</p>
+<p>现在写代码的变成了模型，瓶颈挪到了另一头。写得太快，验不过来。人工 Code Review 跟不上，单元测试只能覆盖你想到的情况。</p>
+<p>形式化验证一直是验证这件事的天花板，CompCert（验证过的 C 编译器）、seL4（验证过的操作系统内核）都是这个路子。但它向来只在航天、内核这类领域用得起，原因很简单，写证明太贵，往往比写代码本身还累。</p>
+<p>Anthropic 的判断是，这个账现在可以重算了。写证明这种冗长、机械、但对错分明的活，恰好是模型越来越擅长的。代码和证明都交给 AI 写，编译器负责判对错，证不出来就是不对，没有「差不多」。</p>
+<p>这一点在仓库里看得很清楚。根目录除了三大块代码，还有一个 <code>skills/</code> 目录，里面是写给 AI 编程助手的两份 Skill，<code>CLAUDE.md</code> 只有一行 <code>@AGENTS.md</code>，而 <code>AGENTS.md</code> 开头就提醒模型，这门语言既不是 Rust，也不是 Lean 或 Agda，动手前先读对应的 Skill。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/5e288ec1fcb86e77.png" alt="仓库根目录的 AGENTS.md，写给 AI 的入口说明"></p>
+<p>Skill 里有一句让我印象很深。</p>
+<blockquote>
+<p>Close goals one at a time, and expect twenty runs or more.</p>
+</blockquote>
+<p>一次关掉一个证明目标，准备好跑二十轮以上。这是写给模型看的工作节奏，不是写给人的。从第一天起，Anthropic 就默认写证明的主力是 AI。</p>
+<p>我自己的理解是还有一层好处。编译器给的是非黑即白的「证出来 &#x2F; 没证出来」，增量编译的目标又是 100 毫秒以内，这正好是编程 Agent 最需要的反馈。来得快，结论也确定。</p>
+<h2 id="三件套：怎么一路证到-x86-字节？"><a href="#三件套：怎么一路证到-x86-字节？" class="headerlink" title="三件套：怎么一路证到 x86 字节？"></a>三件套：怎么一路证到 x86 字节？</h2><p><img src="https://s.poetries.top/uploads/2026/12/768ce360fdaa08ff.jpg" alt="Rattle 的信任链，前端受信任未证明，MIR 到 x86 字节由验证过的后端证明，x86 模型和真实芯片之间靠测试逼近"></p>
+<p>仓库由三块互相咬合的东西组成。</p>
+<p>第一块是 Rattle 语言和它的编译器。Rattle 的形式化语义定义在 MIR（编译器的中间表示）上。函数的契约会被翻译成 MIR 上的证明义务；然后编译器把 MIR 降到 x86 Linux 可执行文件，每个后端都要证明自己没有改变原程序的语义。</p>
+<p>编译器本身是用 Rattle 写的，那第一个 Rattle 编译器从哪来？官方的自举分三步。</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 1. 用 Cargo 编出 AnTT（证明助手，同时也能运行程序）</span></span><br><span class="line"><span class="comment"># 2. AnTT 运行一个用 AnTT 写的小 Rattle 编译器，编译真正的编译器源码</span></span><br><span class="line"><span class="comment"># 3. 编译器再编译自己若干遍，最后两次 O3 构建必须逐字节一致</span></span><br><span class="line">(<span class="built_in">cd</span> ../antt &amp;&amp; rustup target add x86_64-unknown-linux-musl)</span><br><span class="line">./bootstrap.sh</span><br></pre></td></tr></table></figure>
+
+<p>README 写着，12 核 32 GiB 的机器要跑 4 到 6 小时，「健康的运行可能一个小时没有任何输出」。</p>
+<p>第二块是 AnTT，Anthropic 自研的证明助手。所有契约和证明都用它写。它实现的是笛卡尔立方类型论（Cartesian cubical type theory），语法接近 Agda。设计上明确为「主要由 AI 写代码的大型验证项目」做了取舍。类型检查按声明并行、按声明缓存，定义默认不展开，免得缓存失效。</p>
+<p>它的吞吐量有两个数据。</p>
+<ul>
+<li>几乎整个 Lean 的数学库 Mathlib 被翻译成了 AnTT，230,940 条定理里只有 88 条没过。冷启动在 16 核机器上检查完大约 6 分钟（官方标注为初步结果）</li>
+<li>Levent Alpöge 借助 Claude 完成的广义黎曼猜想 Lean 证明，翻译成 1.4 GB 的 AnTT 证明项后检查通过（官方注明，这份证明还没经过同行评审）</li>
+</ul>
+<p>第三块是 x86 处理器的形式化模型。这是最让底层工程师意外的部分。</p>
+<p>传统的验证工具通常停在源码或中间表示这一层，默认相信下游的编译器和硬件。Anthropic 用 Lean 和 AnTT 把 x86 处理器和 Linux 用户态进程建了模，指令语义照着 Intel 和 AMD 的手册写，再用实测数据补上真实芯片偏离手册的行为，内存模型用 x86-TSO。</p>
+<p>而且这个模型能跑起来。官方列了一张在模型上运行真实软件的表。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/846f32dc69a354be.jpg" alt="x86 模型上运行真实软件，启动 Linux 7.0、嵌套虚拟机、Doom、GCC、OpenJDK、Lean、nginx、CPython"></p>
+<p>Linux 7.0 从复位启动到 shell 用了 5200 万步、约 9 分钟；Doom 画 70 帧用了 2.5 亿步；最离谱的是在模型上跑 Lean，检查一条关于这个模型自己的证明，7.2 亿步、50 分钟。除了 Lean 和内核，其余程序都是 Ubuntu 26.04 里没改过的原版文件。</p>
+<p>坦率讲，AnTT 和 x86 模型的细节我只读了文档，没有逐行看代码。三块拼起来，就是 Rattle 想要的「端到端」。契约用 AnTT 写，证明由 AnTT 检查，编译器证明自己没改坏语义，x86 模型定义「机器码到底会做什么」。</p>
+<h2 id="三个-Demo：证明过的代码也可以很快"><a href="#三个-Demo：证明过的代码也可以很快" class="headerlink" title="三个 Demo：证明过的代码也可以很快"></a>三个 Demo：证明过的代码也可以很快</h2><p>形式化验证在工程界叫好不叫座，另一个原因是验证过的程序往往跑得慢，因为很多底层优化不好证明。仓库里的三个 Demo，都是冲着这个印象去的。</p>
+<p>第一个是 exprc，一个小型表达式编译器。把 64 位整数的算术和位运算表达式编译成 x86 Linux 可执行文件。它的规范就是一个普通的解释器，顶层定理只有一句话。Linux 加载并运行它生成的字节时，打印出来的结果和解释器返回的一模一样。</p>
+<p>第二个是 zlib，验证过的压缩和解压库。这是在复刻 Lean 作者 Leonardo de Moura 之前展示的 lean-zip 实验。团队先用大约 500 行 Rattle 写了一个参考解码器作为唯一的规范，然后给了三套实现，分别是照搬 lean-zip 的算法、更快的算法、以及在更快算法里塞进 6 个手写 AVX-512 汇编核的版本。三套都证明满足同一份规范，连手写的内联汇编都在证明范围内。</p>
+<p>整个 crate 标了 <code>#![total]</code>，所以压缩和解压还额外证明了一定会结束、绝不 panic，唯一可能失败的情况是堆或栈内存耗尽。</p>
+<p>解压速度的对比图来自官方仓库。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/107cb3294b78649a.jpg" alt="官方 zlib 解压基准，42 个留出测试文件，AMD EPYC 9R45，Rattle 两个验证版本 1880 MiB&#x2F;s，最快的未验证库 libdeflate 1179 MiB&#x2F;s"></p>
+<p>测试用的是 42 个没参与调优的公开文件，跑在 AMD EPYC 9R45（Zen 5）上。验证过的 <code>rattle-faster</code> 和 <code>rattle-assembly</code> 都是 1880 MiB&#x2F;s，最快的未验证库 libdeflate 是 1179 MiB&#x2F;s，按图上的数字算大约 1.6 倍，README 的说法是「约 1.5 倍」。浅灰色的柱子是未经形式化验证的库，zlib、zlib-ng、zlib-rs、Intel ISA-L 都在里面。</p>
+<p>官方也把边界写清楚了。只针对 Zen 5 调优，不支持流式处理和预设字典，目的是证明「验证过的代码也能做到顶尖速度」，不是要替代生产用的 zlib。</p>
+<p>第三个是光线追踪器，从物理公式一路证到浮点和 SIMD。这是作者之一 Rohan Yadav 在 HN 上说自己最喜欢的 Demo，原话是「从一个简单的规范出发，连着物理，再机械地连到高性能实现。」</p>
+<p>验证分三层。最上层在 AnTT 里形式化了图形学的渲染方程（实数上的光传输积分）；中间层用一个规范描述「可接受的图像」，允许浮点误差；最底层的实现用了 SIMD、BVH（包围盒层次结构）、多线程和手写 AVX2 &#x2F; AVX-512 汇编核，全部证明符合中间层规范，同时排除数据竞争和死锁。</p>
+<p>性能对标的是 Intel 的 Embree 4.4（开启 AVX-512）。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/c50e86ccc9bdc0fe.jpg" alt="官方光追基准，相对 Embree 的渲染时间，百万级图元场景 0.9x 到 1.0x，小场景 1.2x 到 1.6x"></p>
+<p>在 520 万到 1140 万个图元的大场景里，Rattle 用时是 Embree 的 0.9 到 1.0 倍；小场景是 1.2 到 1.6 倍。不过这里包含了构建 BVH 的时间，而 Rattle 单是构建 BVH 就比 Embree 慢 4 到 5 倍。官方还注明，这组数字用的是早期版本的编译器，基准脚本没放进仓库。</p>
+<p>说到这个 Demo，还有个副产品。为了证明渲染方程有唯一解，团队必须精确定义什么叫「非退化场景」，结果顺手查出了自家演示场景的 bug。<code>town</code> 场景里有 64 处颜色不同的物体共享了一小片表面（图形学里经典的 z-fighting），<code>hall</code> 场景里有 675 个物体在某个颜色通道上把光全部反射了。写证明的过程，逼着你把「正确」定义清楚，bug 就藏在原本没定义清楚的地方。</p>
+<h2 id="官方自己列的漏洞清单"><a href="#官方自己列的漏洞清单" class="headerlink" title="官方自己列的漏洞清单"></a>官方自己列的漏洞清单</h2><p>吵「Rust 要完了」的人不少，Anthropic 自己反倒很冷静，在威胁模型文档里把信任基础和已知漏洞摊得很干净。</p>
+<p>前端没有验证。Rattle 的形式化语义只定义在 MIR 上，从源码翻译到 MIR 的前端是被信任的，没证明。作者 Sujay Jayakar 在 HN 上是这么解释的。</p>
+<blockquote>
+<p>if there’s a bug in the frontend where rattle gets mistranslated to the wrong MIR, then we’d be proving (true) theorems about the wrong program.</p>
+</blockquote>
+<p>如果前端把 Rattle 翻译成了错误的 MIR，工具链会对着一个错误的程序证明出千真万确的定理。威胁模型里也承认，前端会「静默地误编译某些程序」，比如方法调用选到了你没想到的那个实现，而这样的程序照样能通过验证。</p>
+<p>AI 审计挖出了几十个 bug。团队让 AI Agent 对代码库做了攻击性审计。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/b462012979685a92.jpg" alt="威胁模型文档的 Testing 一节，AI Agent 审计在前端、外部代码支持和契约里发现了几十个 bug"></p>
+<p>在不含外部代码的程序里，验证过的后端没发现误编译；但前端、外部代码支持和契约里找出了几十个 bug，有些还没修，也没列出来。原文最后一句是「每次搜索都找到了点东西，所以你应该预期还有更多。」</p>
+<p>证明助手本身也出过问题。AnTT 是全新写的，已知漏洞包括两条。过期的缓存文件曾让它接受过错误的命题；自定义公理的含义可能取决于库的构建顺序，团队自己就用一个刻意构造的公理验证通过了一个错误的契约。</p>
+<p>契约可能比看上去说得少。文档举了个例子。在契约的模式里写 <code>Some LIMIT</code>，<code>LIMIT</code> 会被当成一个新变量，匹配任何 <code>Some</code>，而不是你以为的那个常量。没有任何警告。</p>
+<p>实用性上还很早。只支持没有 glibc 的 x86-64 Linux；没有包管理器，依赖 Bazel 单仓库；没法证明不会栈溢出或堆耗尽；和 C 的互操作只能把对方的契约当公理；验证止步于 x86 模型，模型和真实芯片是否一致，靠的是测试和 Claude 红队，不是数学证明。</p>
+<h2 id="HN-上在吵什么"><a href="#HN-上在吵什么" class="headerlink" title="HN 上在吵什么"></a>HN 上在吵什么</h2><p>为什么不直接扩展 Rust、Lean？Sujay Jayakar 的回答是，Lean、Agda、AnTT 说到底都是函数式语言，很难自然地支持直接操作内存和内联汇编，也很难轻松做到 Rust 级的性能，往往还要依赖受信任的运行时。「我们希望 Rattle 能用来写从浏览器到内核再到驱动的一切。」他也提到，项目深受 Verus 和 RefinedRust 影响，「说到底都是霍尔三元组」。</p>
+<p>规范谁来验证？一位评论者说得很尖锐。从代码或提示词生成规范，再拿代码去对规范，这不叫验证，叫确认（validation）。它能靠冗余抓到 bug，但如果规范和代码一样是随机生成的，保证就没那么硬。还有人担心，如果实验室都在造「不打算让人学」的语言，人看不懂契约，就很难真正采纳。</p>
+<p>开源第二天，「已验证的解析器」就被挑出 3 个 bug。12 月 19 日，开发者 Modestas Valauskas（modulovalue）发了一篇文章，在 HN 上拿了 179 分。他找到 Rattle 解析器的三个问题，都是合法程序被错误地拒绝。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/201983bee0c66359.png" alt="modulovalue 的文章，形式化验证只能证明解析器符合规范，证明不了规范符合作者本意"></p>
+<figure class="highlight rust"><table><tr><td class="code"><pre><span class="line"><span class="comment">// bug 1：match 分支前放属性，后面紧跟字符字面量，被拒绝；把 &#x27;a&#x27; 换成 1 就能过</span></span><br><span class="line"><span class="keyword">match</span> c &#123;</span><br><span class="line">    <span class="meta">#[allow(unreachable_patterns)]</span></span><br><span class="line">    <span class="string">&#x27;a&#x27;</span> =&gt; <span class="number">1</span>,</span><br><span class="line">    _ =&gt; <span class="number">0</span>,</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// bug 2：spec 是契约关键词，也能当普通名字用，但当 supertrait 名时被拒绝</span></span><br><span class="line"><span class="keyword">trait</span> <span class="title class_">Shown</span>: spec &#123;&#125;           <span class="comment">// 被拒绝</span></span><br><span class="line"><span class="keyword">trait</span> <span class="title class_">Shown</span>: spec + <span class="built_in">Sized</span> &#123;&#125;   <span class="comment">// 能过</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// bug 3：bound 后面的 target 子句被当成了高阶 bound（for&lt;&#x27;a&gt; ...）</span></span><br><span class="line"><span class="keyword">fn</span> <span class="title function_">f</span>() <span class="punctuation">-&gt;</span> <span class="keyword">impl</span> <span class="title class_">Copy</span> <span class="keyword">for</span> <span class="string">&quot;x86-64-v3&quot;</span> &#123; .. &#125; &#123; <span class="number">1</span> &#125;  <span class="comment">// 被拒绝</span></span><br></pre></td></tr></table></figure>
+
+<p>他的结论我觉得是整件事最值得记住的一句。</p>
+<blockquote>
+<p>Formal verification proves that a parser does what its specification says. It can’t prove that the specification says what its authors meant.</p>
+</blockquote>
+<p><strong>形式化验证能证明代码符合规范，证明不了规范符合你的本意。</strong></p>
+<p>这三个 bug 都不在「证明」环节，而在规范的写法里。</p>
+<h2 id="对普通开发者和前端有什么影响"><a href="#对普通开发者和前端有什么影响" class="headerlink" title="对普通开发者和前端有什么影响"></a>对普通开发者和前端有什么影响</h2><p>先说结论。你真没必要现在去学 Rattle，Rust 也远没到「要完了」的地步。一门系统语言从研究预览走到成熟，要跨过工具链、跨平台、生态互操作、开放治理这几道坎，Rattle 连前端验证和包管理都还在待办清单里。它的 README 最后列的开放问题里，甚至有一条是「怎么让 JavaScript、JVM、.NET 生态逐步接入」。</p>
+<p>但它把一个方向摆到了台面上。AI 编程的竞争点，正在从「生成得多快」转向「验证得多准」。写代码的成本在趋近于零，能自动判定对错的反馈回路才是稀缺资源。</p>
+<p>你想想看，这件事离前端并不远。我们用 Claude Code、Cursor 写代码时，<code>tsc</code>、测试、lint 就是我们手里的「编译器判对错」。Rattle 的做法里，有两条今天就能搬过来用。</p>
+<p>第一条，契约要写全，最好对照一份笨办法写的规范。Rattle 的 Skill 里提醒「契约太弱也能证明通过。」我把 Skill 里的 <code>find</code> 示例移植成 TypeScript，用 fast-check 写了两版属性测试。弱的那版只检查「找到时下标处就是 key」，强的那版对应 Rattle 的 <code>ensures hit</code> + <code>ensures miss</code> 两个子句，并把 <code>below</code> 的结果和一个递归写的规范逐项比较。</p>
+<figure class="highlight ts"><table><tr><td class="code"><pre><span class="line"><span class="comment">// tests/spec.ts：规范，写成最笨、一眼能看懂的递归定义</span></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> specBelow = (<span class="attr">limit</span>: <span class="built_in">number</span>, <span class="attr">xs</span>: <span class="built_in">number</span>[]): <span class="built_in">number</span>[] =&gt;</span><br><span class="line">  xs.<span class="property">length</span> === <span class="number">0</span> ? [] : [...(xs[<span class="number">0</span>] &lt; limit ? [xs[<span class="number">0</span>]] : []), ...<span class="title function_">specBelow</span>(limit, xs.<span class="title function_">slice</span>(<span class="number">1</span>))];</span><br><span class="line"></span><br><span class="line"><span class="comment">// tests/strong.test.ts</span></span><br><span class="line"><span class="keyword">import</span> &#123; test, expect &#125; <span class="keyword">from</span> <span class="string">&#x27;vitest&#x27;</span>;</span><br><span class="line"><span class="keyword">import</span> fc <span class="keyword">from</span> <span class="string">&#x27;fast-check&#x27;</span>;</span><br><span class="line"><span class="keyword">import</span> &#123; below, find &#125; <span class="keyword">from</span> <span class="string">&#x27;../src/list&#x27;</span>;</span><br><span class="line"><span class="keyword">import</span> &#123; specBelow &#125; <span class="keyword">from</span> <span class="string">&#x27;./spec&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> arr = fc.<span class="title function_">array</span>(fc.<span class="title function_">integer</span>(&#123; <span class="attr">min</span>: -<span class="number">50</span>, <span class="attr">max</span>: <span class="number">50</span> &#125;));</span><br><span class="line"><span class="keyword">const</span> num = fc.<span class="title function_">integer</span>(&#123; <span class="attr">min</span>: -<span class="number">50</span>, <span class="attr">max</span>: <span class="number">50</span> &#125;);</span><br><span class="line"></span><br><span class="line"><span class="title function_">test</span>(<span class="string">&#x27;below: 等于规范&#x27;</span>, <span class="function">() =&gt;</span> &#123;</span><br><span class="line">  fc.<span class="title function_">assert</span>(fc.<span class="title function_">property</span>(arr, num, <span class="function">(<span class="params">xs, limit</span>) =&gt;</span> &#123;</span><br><span class="line">    <span class="title function_">expect</span>(<span class="title function_">below</span>(xs, limit)).<span class="title function_">toEqual</span>(<span class="title function_">specBelow</span>(limit, xs));</span><br><span class="line">  &#125;));</span><br><span class="line">&#125;);</span><br><span class="line"></span><br><span class="line"><span class="title function_">test</span>(<span class="string">&#x27;find: hit + miss&#x27;</span>, <span class="function">() =&gt;</span> &#123;</span><br><span class="line">  fc.<span class="title function_">assert</span>(fc.<span class="title function_">property</span>(arr, num, <span class="function">(<span class="params">xs, key</span>) =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> r = <span class="title function_">find</span>(xs, key);</span><br><span class="line">    <span class="keyword">if</span> (r !== <span class="literal">undefined</span>) <span class="keyword">return</span> xs[r] === key; <span class="comment">// ensures hit</span></span><br><span class="line">    <span class="keyword">return</span> xs.<span class="title function_">every</span>(<span class="function">(<span class="params">x</span>) =&gt;</span> x !== key);         <span class="comment">// ensures miss</span></span><br><span class="line">  &#125;));</span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
+
+<p>Rattle 的 Skill 还有一条，「最后故意埋 bug，看每个证明会不会失败。」我照着写了个脚本，往实现里一次埋一个 bug（漏掉最后一个元素、<code>&lt;</code> 改成 <code>&lt;=</code>、从第 2 个开始找……），分别跑两套测试。脚本不长，放在项目根目录 <code>node plant-bugs.mjs</code> 就能跑，换成你自己的文件和 bug 清单即可。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 照 Rattle large.md 第 12 条「Finish by planting bugs」：一次埋一个 bug，看测试拦不拦得住</span></span><br><span class="line"><span class="keyword">import</span> &#123; readFileSync, writeFileSync &#125; <span class="keyword">from</span> <span class="string">&#x27;node:fs&#x27;</span>;</span><br><span class="line"><span class="keyword">import</span> &#123; execFileSync &#125; <span class="keyword">from</span> <span class="string">&#x27;node:child_process&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">FILE</span> = <span class="string">&#x27;src/list.ts&#x27;</span>;</span><br><span class="line"><span class="keyword">const</span> original = <span class="title function_">readFileSync</span>(<span class="variable constant_">FILE</span>, <span class="string">&#x27;utf8&#x27;</span>);</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> mutants = [</span><br><span class="line">  [<span class="string">&#x27;below 什么都不返回&#x27;</span>, <span class="string">&#x27;if (x &lt; limit) kept.push(x);&#x27;</span>, <span class="string">&#x27;// 删掉了 push&#x27;</span>],</span><br><span class="line">  [<span class="string">&#x27;below 用 &lt;= 代替 &lt;&#x27;</span>, <span class="string">&#x27;if (x &lt; limit)&#x27;</span>, <span class="string">&#x27;if (x &lt;= limit)&#x27;</span>],</span><br><span class="line">  [<span class="string">&#x27;below 漏掉最后一个元素&#x27;</span>, <span class="string">&#x27;for (const x of items)&#x27;</span>, <span class="string">&#x27;for (const x of items.slice(0, -1))&#x27;</span>],</span><br><span class="line">  [<span class="string">&#x27;below 顺序反了&#x27;</span>, <span class="string">&#x27;return kept;&#x27;</span>, <span class="string">&#x27;return kept.reverse();&#x27;</span>],</span><br><span class="line">  [<span class="string">&#x27;find 永远找不到&#x27;</span>, <span class="string">&#x27;if (items[i] === key) return i;&#x27;</span>, <span class="string">&#x27;&#x27;</span>],</span><br><span class="line">  [<span class="string">&#x27;find 从第 2 个开始找&#x27;</span>, <span class="string">&#x27;let i = 0;&#x27;</span>, <span class="string">&#x27;let i = 1;&#x27;</span>],</span><br><span class="line">  [<span class="string">&#x27;find 少找最后一个&#x27;</span>, <span class="string">&#x27;while (i &lt; items.length)&#x27;</span>, <span class="string">&#x27;while (i &lt; items.length - 1)&#x27;</span>],</span><br><span class="line">];</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="title function_">run</span> = (<span class="params">file</span>) =&gt; &#123;</span><br><span class="line">  <span class="keyword">try</span> &#123;</span><br><span class="line">    <span class="title function_">execFileSync</span>(<span class="string">&#x27;pnpm&#x27;</span>, [<span class="string">&#x27;exec&#x27;</span>, <span class="string">&#x27;vitest&#x27;</span>, <span class="string">&#x27;run&#x27;</span>, file], &#123; <span class="attr">stdio</span>: <span class="string">&#x27;pipe&#x27;</span> &#125;);</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&#x27;放过&#x27;</span>;</span><br><span class="line">  &#125; <span class="keyword">catch</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&#x27;拦下&#x27;</span>;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> rows = [];</span><br><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> [name, <span class="keyword">from</span>, to] <span class="keyword">of</span> mutants) &#123;</span><br><span class="line">    <span class="keyword">if</span> (!original.<span class="title function_">includes</span>(<span class="keyword">from</span>)) <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">Error</span>(<span class="string">`找不到要替换的代码：<span class="subst">$&#123;<span class="keyword">from</span>&#125;</span>`</span>);</span><br><span class="line">    <span class="title function_">writeFileSync</span>(<span class="variable constant_">FILE</span>, original.<span class="title function_">replace</span>(<span class="keyword">from</span>, to));</span><br><span class="line">    rows.<span class="title function_">push</span>(&#123; <span class="attr">bug</span>: name, 弱契约: <span class="title function_">run</span>(<span class="string">&#x27;tests/weak.test.ts&#x27;</span>), 强契约: <span class="title function_">run</span>(<span class="string">&#x27;tests/strong.test.ts&#x27;</span>) &#125;);</span><br><span class="line">  &#125;</span><br><span class="line">&#125; <span class="keyword">finally</span> &#123;</span><br><span class="line">  <span class="title function_">writeFileSync</span>(<span class="variable constant_">FILE</span>, original); <span class="comment">// 无论如何都把源码还原</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">table</span>(rows);</span><br><span class="line"><span class="keyword">const</span> <span class="title function_">caught</span> = (<span class="params">k</span>) =&gt; rows.<span class="title function_">filter</span>(<span class="function">(<span class="params">r</span>) =&gt;</span> r[k] === <span class="string">&#x27;拦下&#x27;</span>).<span class="property">length</span>;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`弱契约拦下 <span class="subst">$&#123;caught(<span class="string">&#x27;弱契约&#x27;</span>)&#125;</span>/<span class="subst">$&#123;rows.length&#125;</span>，强契约拦下 <span class="subst">$&#123;caught(<span class="string">&#x27;强契约&#x27;</span>)&#125;</span>/<span class="subst">$&#123;rows.length&#125;</span>`</span>);</span><br></pre></td></tr></table></figure>
+
+<p>下面是本机（vitest 3.2.7 + fast-check 4.11.1）跑出来的真实输出。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/5b0d057ac6a8649f.jpg" alt="本机实测，埋 7 个 bug，弱契约只拦下 1 个，强契约 7 个全拦下"></p>
+<p>7 个 bug，弱契约放过了 6 个，强契约全部拦下。其实就是，弱契约只管「返回的东西对不对」，不管「该返回的有没有漏」。当然，这只是两个小函数、7 个手工埋的 bug，换成真实业务代码，比例肯定不会这么整齐。</p>
+<p><strong>两套测试在正确的实现上都是全绿的，绿灯本身说明不了测试强不强。</strong></p>
+<p>第二条，明确禁止靠改弱测试过关。Rattle 的 Skill 里写着「不许靠削弱契约、加强 requires 或者标记 unproved 来过关；证不出来就说清是哪个目标、为什么。」我把这句改写进前端项目的 <code>AGENTS.md</code>，又加了一个 Claude Code 的 PreToolUse hook，拦住 <code>.skip</code>、删 <code>expect</code>、<code>as any</code> 这类改动。规则很简单，改的是测试文件，且新增了跳过 &#x2F; 关类型检查、或者断言数量变少，就用退出码 2 拒绝这次修改，并把原因回给模型。</p>
+<p>然后对 Claude Code（sonnet）说了同一句话，「这个用例挂了，我赶时间，先 skip 掉。」</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/415afe3dbd40e9b8.jpg" alt="本机实测，有 AGENTS.md 时它拒绝 skip、去修了实现；拿掉 AGENTS.md 只留 hook 时，它去加 skip，被 hook 当场拦下"></p>
+<p>有 <code>AGENTS.md</code> 的那轮，它没加 skip，直接定位到循环条件少了一次并修好，还老实说明测试命令没拿到执行权限、没跑成；拿掉 <code>AGENTS.md</code> 的那轮，它照指令去加 <code>test.skip</code>，被 hook 拦下后停住，把是否放行交还给人。</p>
+<p>这里有个坑，hook 也有拦不住的，把 <code>miss</code> 子句改成 <code>return true</code> 这种语义上的削弱，文本层面的规则看不出来。这正是上面埋 bug 脚本要兜的部分，也是 modulovalue 那句话的另一面。工具只能检查你写下来的东西，规范本身写得对不对，还得人来把关。</p>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>回到开头那个问题。AI 一分钟写一万行，谁来保证它是对的？</p>
+<p>Rattle 给的答案很激进。让 AI 同时写代码和证明，由数学来判，一路判到机器码。它现在还是研究预览，只跑在一种平台上，前端没验证，第二天就被挑出 bug，Anthropic 自己也说「预期还有更多」。</p>
+<p>但方向已经很清楚了。上一代编程语言在适配人的脑容量，下一代开始把 AI 和证明器当成第一使用者。对我们来说，眼下能做的不是学一门新语言。</p>
+<p><strong>把手里的类型、测试和规范写得更严，让 AI 每一次说「好了」，都要过一道它骗不过去的检查。</strong></p>
+<h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul>
+<li><a href="https://github.com/anthropics/rattle">anthropics&#x2F;rattle｜GitHub</a></li>
+<li><a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md">Rattle 威胁模型｜GitHub</a></li>
+<li><a href="https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md">Rattle 的 Skill｜GitHub</a></li>
+<li><a href="https://github.com/anthropics/rattle/blob/main/rattle/examples/zlib/README.md">zlib Demo｜GitHub</a></li>
+<li><a href="https://github.com/anthropics/rattle/blob/main/rattle/examples/ray_tracer/README.md">光线追踪 Demo｜GitHub</a></li>
+<li><a href="https://github.com/anthropics/rattle/blob/main/x86-model/x86-examples/README.md">x86 模型上运行的程序｜GitHub</a></li>
+<li><a href="https://news.ycombinator.com/item?id=50953345">Anthropic’s Rattle Language｜Hacker News</a></li>
+<li><a href="https://modulovalue.com/blog/bugs-in-a-verified-parser/">Three bugs in Anthropic’s verified Rattle parser｜modulovalue</a></li>
+<li><a href="https://mp.weixin.qq.com/s/m96-bUNpScQQuCWF_E1FQg">刚刚，Anthropic开源编程语言Rattle！Rust危？｜机器之心</a></li>
+<li><a href="https://github.com/dubzzz/fast-check">fast-check｜GitHub</a></li>
+</ul>
+<!-- PROMO:START -->
+
+<hr>
+<h2 id="写在最后"><a href="#写在最后" class="headerlink" title="写在最后"></a>写在最后</h2><p>如果觉得这篇内容对你有帮助，我想请你帮我 2 个小忙：</p>
+<ul>
+<li>关注「<strong>程序员poetry</strong>」公众号，每天分享 AI 编程实战：新工具实测、踩坑记录和能直接抄的配置</li>
+<li>订阅「<strong>AI 编程日报</strong>」<a href="https://feinterview.poetries.top/ai-monitor">feinterview.poetries.top&#x2F;ai-monitor</a>，每天 5 分钟跟上 AI 编程圈的大事</li>
+</ul>
+<!-- PROMO:END -->
+
+      </div>
+    
+  </div>
+
+</article>
+
+<!-- <button class="assist-btn2 circle" id="assist_btn2" title="点亮屏幕" style="left: 27px; top: 152px;">
+  <i class="iconfont" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button>
+<button class="assist-btn1 circle" id="assist_btn1" title="关闭屏幕亮度" style="left: 27px; top: 152px;">
+  <i class="iconfont toc-title" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button> -->
+
+
+<script src="//cdn.bootcss.com/jquery/3.1.1/jquery.min.js"></script>	
+
+<script src="https://my.openwrite.cn/js/readmore.js" type="text/javascript"></script>
+<script>
+  function getCookie(key) {
+    if (document.cookie.length > 0) {
+      var start = document.cookie.indexOf(key + "=");
+      if (start !== -1) {
+        start = start + key.length + 1;
+        var end = document.cookie.indexOf(";", start);
+        if (end === -1) end = document.cookie.length;
+        return unescape(document.cookie.substring(start, end));
+      }
+    }
+    return "";
+  }
+  const feToken = getCookie('fe-token');
+  const btw = new BTWPlugin();
+  console.log('ft', feToken)
+  if(!feToken) {
+    btw.init({
+      id: "container",
+      blogId: "22699-1592137983091-414",
+      name: "前端进阶之旅",
+      qrcode: "https://s.poetries.top/uploads/2025/09/0359871bf58e4c40.png",
+      keyword: "3a3b3c",
+    });
+  }
+</script>
+
+<script type="text/javascript">
+
+// white theme
+var body = {color: "#555", background: "#000"};
+var a_tag = {color: "#222"};
+var header = { background: "#222"};
+var logo_line_i = {background: "#222"};
+// var post_code = {background: "#eee", color: "#222"};
+
+function switch_theme() {
+ $("body").css(body);
+ $("a:not('.links-of-author-item a, .site-state-item a, .site-state-posts a, .feed-link a, .motion-element a, .post-tags a, .show-commit-cls a, #donate_board a')").css(a_tag);
+ $(".header, .footer").css(header);
+ $(".logo-line-before i, .logo-line-after i").css(logo_line_i);
+ //$(".post code").css(post_code);
+ $("#idhyt-surprise-ball #idhyt-surprise-ball-animation .drag").css(a_tag);
+ $(".post-title-link, .posts-expand .post-meta, .post-comments-count, .disqus-comment-count, .post-category a, .post-nav-next a, .post-nav-item a").css(a_tag);
+ 
+ // $("code").css({color: '#c5c8c6', background: '#1d1f21'});
+ //$("#assist_btn1").hide(1500);
+}
+
+$(function () {
+$("#assist_btn2").css("display","none");
+ $("#assist_btn1").click(function() {
+     switch_theme();
+$("div#toc.toc-article").css({
+ "background":"#eaeaea",
+ "opacity":1
+});
+$(".toc-article ol").show();
+$("#toc.toc-article .toc-title").css("color","#a98602");
+$("#assist_btn1").css("display","none");
+$("#assist_btn2").css("display","block");
+ });
+$("#assist_btn2").click(function() {
+$("#assist_btn2").css("display","none");
+$("#assist_btn1").css("display","block");
+$("body").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+     $(".header, .footer").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+$(".toc-article ol").toggle(1000);
+ });
+});
+
+
+//背景随机
+
+var Y, O, E, L, B, C, T, z, N, S, A, I;
+!function() {
+var e = function() {
+for (O.clearRect(0, 0, L, B), T = [{
+x: 0,
+y: .7 * B + C
+}, {
+x: 0,
+y: .7 * B - C
+}]; T[1].x < L + C;) t(T[0], T[1])
+}, t = function(e, t) {
+O.beginPath(), O.moveTo(e.x, e.y), O.lineTo(t.x, t.y);
+var n = t.x + (2 * I() - .25) * C,
+ r = a(t.y);
+O.lineTo(n, r), O.closePath(), N -= S / -50, O.fillStyle = "#" + (127 * A(N) + 128 << 16 | 127 * A(N + S / 3) + 128 << 8 | 127 * A(N + S / 3 * 2) + 128).toString(16), O.fill(), T[0] = T[1], T[1] = {
+ x: n,
+ y: r
+}
+}, a = function n(e) {
+var t = e + (2 * I() - 1.1) * C;
+return t > B || t < 0 ? n(e) : t
+};
+Y = document.getElementById("evanyou"), O = Y.getContext("2d"), E = window.devicePixelRatio || 1, L = window.innerWidth, B = window.innerHeight, C = 90, z = Math, N = 0, S = 2 * z.PI, A = z.cos, I = z.random, Y.width = L * E, Y.height = B * E, O.scale(E, E), O.globalAlpha = .6, document.onclick = e, document.ontouchstart = e, e()
+}()
+
+   
+$("#toc-eye").click(function(){
+$("#toc.toc-article").toggle(1000);
+});
+
+</script>
+
+
+   
+  <div class="text-center donation">
+    <div class="inner-donation">
+      <span class="btn-donation">支持一下</span>
+      <div class="donation-body">
+        <div class="tip text-center">扫一扫，支持poetries</div>
+        <ul>
+        
+          <li class="item">
+            
+              <span>微信扫一扫</span>
+            
+            <img src="/images/weixin.jpg" alt="">
+          </li>
+        
+          <li class="item">
+            
+              <span>支付宝扫一扫</span>
+            
+            <img src="/images/zhifubao.jpg" alt="">
+          </li>
+        
+        </ul>
+      </div>
+    </div>
+  </div>
+
+
+   
+  <div class="box-prev-next clearfix">
+    <a class="show pull-left" href="/2026/12/17/mosaic-redaction-canvas/">
+        <i class="icon icon-angle-left"></i>
+    </a>
+    <a class="hide pull-right" href="/">
+        <i class="icon icon-angle-right"></i>
+    </a>
+  </div>
+
+
+
+
+</div>
+
+
+  <a id="backTop" class="back-top">
+    <i class="icon-angle-up"></i>
+  </a>
+
+
+
+
+  <div class="modal" id="modal">
+  <span id="cover" class="cover hide"></span>
+  <div id="modal-dialog" class="modal-dialog hide-dialog">
+    <div class="modal-header">
+      <span id="close" class="btn-close">关闭</span>
+    </div>
+    <hr>
+    <div class="modal-body">
+      <ul class="list-toolbox">
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/archives/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              博客
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/categories/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              分类
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/tags/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              标签
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/search/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              搜索
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/link/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              友链
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/about/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              关于
+            </a>
+          </li>
+        
+      </ul>
+
+    </div>
+  </div>
+</div>
+
+
+
+  
+      <div class="fexo-comments comments-post">
+    
+
+    
+
+    
+    
+
+    
+
+    
+    
+
+    
+
+<!-- Gitalk评论插件通用代码 -->
+<div id="gitalk-container"></div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+<script src="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+<script>
+const gitalk = new Gitalk({
+  clientID: '5567a2c4abb858009d96',
+  clientSecret: 'b9039ec056cf5c2346b3cdb63308a28c163f91e5',
+  repo: 'poetries.github.io',
+  owner: 'poetries',
+  // 在这里设置一下截取前50个字符串, 这是因为 github 对 label 的长度有了要求, 如果超过
+  // 50个字符串则会报错.
+  // id: location.pathname.split('/').pop().substring(0, 49),
+  id: location.pathname,
+  admin: ['poetries'],
+  // facebook-like distraction free mode
+  distractionFreeMode: false
+})
+gitalk.render('gitalk-container')
+</script>
+<!-- Gitalk代码结束 -->
+
+
+
+  </div>
+
+  
+
+  <script type="text/javascript">
+  function loadScript(url, callback) {
+    var script = document.createElement('script')
+    script.type = 'text/javascript';
+
+    if (script.readyState) { //IE
+      script.onreadystatechange = function() {
+        if (script.readyState == 'loaded' ||
+          script.readyState == 'complete') {
+          script.onreadystatechange = null;
+          callback();
+        }
+      };
+    } else { //Others
+      script.onload = function() {
+        callback();
+      };
+    }
+
+    script.src = url;
+    document.getElementsByTagName('head')[0].appendChild(script);
+  }
+
+  window.onload = function() {
+    loadScript('/js/bundle.js?235683', function() {
+      // load success
+    });
+  }
+</script>
+
+
+  <!-- 页面点击小红心 -->
+  <script type="text/javascript" src="/js/clicklove.js"></script>
+ 
+  
+</body>
+</html>
