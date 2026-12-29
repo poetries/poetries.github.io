@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+
+
+  <html class="dark page-post">
+
+
+<head>
+  <meta charset="utf-8">
+  
+  <title>Next.js 正式告别 Webpack，老项目怎么迁 | 程序员Poetry&#39;s Blog</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+  
+    <meta name="keywords" content="前端工程化,Next.js,Webpack,Turbopack," />
+  
+
+  <meta name="description" content="Next.js 17 将在 2027 年初移除 Webpack，只留 Turbopack。这篇给一个能直接跑的自查脚本、一张插件替代表和改好的配置，并实测了两种打包器的构建耗时，以及构建成功但结果不对的两个坑。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Next.js 正式告别 Webpack，老项目怎么迁">
+<meta property="og:url" content="http://blog.poetries.top/2026/12/29/nextjs-17-removes-webpack-turbopack-migration/index.html">
+<meta property="og:site_name" content="程序员Poetry&#39;s Blog">
+<meta property="og:description" content="Next.js 17 将在 2027 年初移除 Webpack，只留 Turbopack。这篇给一个能直接跑的自查脚本、一张插件替代表和改好的配置，并实测了两种打包器的构建耗时，以及构建成功但结果不对的两个坑。">
+<meta property="og:locale">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/f7b8c59a5b9a27e1.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/632d3dafa34aeba3.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/2a9c22ef7af5952b.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/a6be0d70f8f72ba8.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/a759f6e6266b8ae9.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/b09331f93a0833a9.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/a75a8e9a6192f1ae.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/7c6f3c9f399d566c.jpg">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/8b4241dfedd4c806.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/76519e5fb69d1789.png">
+<meta property="og:image" content="https://s.poetries.top/uploads/2026/12/f650a43fbf4b78d8.jpg">
+<meta property="article:published_time" content="2026-12-29T04:28:33.000Z">
+<meta property="article:modified_time" content="2026-12-29T04:30:46.973Z">
+<meta property="article:author" content="Poetry">
+<meta property="article:tag" content="前端工程化">
+<meta property="article:tag" content="Next.js">
+<meta property="article:tag" content="Webpack">
+<meta property="article:tag" content="Turbopack">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://s.poetries.top/uploads/2026/12/f7b8c59a5b9a27e1.jpg">
+
+  
+
+  
+    <link rel="icon" href="/images/logo.webp">
+  
+
+  <link href="/css/styles.css?v=c114cbeddx" rel="stylesheet">
+<link href="/css/other.css?v=c114cbeddx" rel="stylesheet">
+
+
+  
+    
+<link rel="stylesheet" href="/css/personal-style.css">
+
+  
+
+  
+
+  
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "//hm.baidu.com/hm.js?5081f3afc8d94338e79d319c8b632b31";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+  
+  <script type="text/javascript">
+	(function(){
+	    var bp = document.createElement('script');
+	    var curProtocol = window.location.protocol.split(':')[0];
+	    if (curProtocol === 'https') {
+	        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+	    }
+	    else {
+	        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+	    }
+	    var s = document.getElementsByTagName("script")[0];
+	    s.parentNode.insertBefore(bp, s);
+	})();
+  </script>
+
+
+
+  
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <link rel="stylesheet" href="//cdn.bootcss.com/font-awesome/4.3.0/css/font-awesome.min.css">
+  
+
+  <!-- 聊天系统 -->
+  
+    
+   <link type="text/css" rel="stylesheet" href="/renxi/default.css">
+   <style>
+      #modal {
+        position: static !important;
+      }
+      .filter {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #fe5757;
+        animation: colorChange 30s ease-in-out infinite;
+        animation-fill-mode: both;
+        mix-blend-mode: overlay;
+      }
+  
+      @keyframes colorChange {
+        0%, 100% {
+            opacity: 0;
+        }
+        50% {
+            opacity: .9;
+        }
+      }
+   </style>
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="程序员Poetry's Blog" type="application/atom+xml">
+</head>
+
+<body>
+  
+  
+    <span id="toolbox-mobile" class="toolbox-mobile">导航</span>
+  
+
+  <div class="post-header CENTER">
+   
+  <div class="toolbox">
+    <a class="toolbox-entry" href="/">
+      <span class="toolbox-entry-text">导航</span>
+      <i class="icon-angle-down"></i>
+      <i class="icon-home"></i>
+    </a>
+    <ul class="list-toolbox">
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/archives/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            博客
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/categories/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            分类
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/tags/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            标签
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/search/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            搜索
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/link/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            友链
+          </a>
+        </li>
+      
+        <li class="item-toolbox">
+          <a
+            class="CIRCLE"
+            href="/about/"
+            rel="noopener noreferrer"
+            target="_self"
+            >
+            关于
+          </a>
+        </li>
+      
+    </ul>
+  </div>
+
+
+</div>
+
+
+  <div id="toc" class="toc-article">
+    <strong class="toc-title">文章目录<i class="iconfont toc-title" style="display:inline-block;color:#87998d;width:20px;height:20px;">&#xf004b;</i></strong>
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B0%81%E6%9C%80%E8%AF%A5%E7%9D%80%E6%80%A5%EF%BC%9F%E8%BF%98%E5%9C%A8%E7%94%A8-15-%E5%92%8C%E6%9B%B4%E8%80%81%E7%89%88%E6%9C%AC%E7%9A%84%E4%BA%BA"><span class="toc-text">谁最该着急？还在用 15 和更老版本的人</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8D%A2%E8%BF%87%E5%8E%BB%E5%88%B0%E5%BA%95%E5%BF%AB%E5%A4%9A%E5%B0%91"><span class="toc-text">换过去到底快多少</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E8%B7%91%E8%BF%99%E4%B8%AA%E8%84%9A%E6%9C%AC%EF%BC%8C%E7%9C%8B%E4%BD%A0%E5%B1%9E%E4%BA%8E%E5%93%AA%E7%A7%8D"><span class="toc-text">先跑这个脚本，看你属于哪种</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AA%E6%9C%89-webpack-%E7%9A%84%EF%BC%8C%E5%88%A0%E6%8E%89%E5%B0%B1%E8%A1%8C"><span class="toc-text">只有 --webpack 的，删掉就行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%A5%E9%94%99%E6%8F%90%E7%A4%BA%E9%87%8C%EF%BC%8C%E8%97%8F%E7%9D%80%E6%9C%80%E5%AE%B9%E6%98%93%E8%B8%A9%E7%9A%84%E5%9D%91"><span class="toc-text">报错提示里，藏着最容易踩的坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%85%8D%E7%BD%AE%E6%80%8E%E4%B9%88%E6%90%AC%EF%BC%8C%E7%9B%B4%E6%8E%A5%E7%9C%8B%E5%89%8D%E5%90%8E%E5%AF%B9%E6%AF%94"><span class="toc-text">配置怎么搬，直接看前后对比</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E6%8F%92%E4%BB%B6%E6%8D%A2%E6%88%90%E4%BB%80%E4%B9%88"><span class="toc-text">常见插件换成什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%99%E5%87%A0%E7%A7%8D%EF%BC%8C%E5%B7%B2%E7%BB%8F%E6%9C%89%E4%BA%BA%E5%8D%A1%E4%BD%8F%E4%BA%86"><span class="toc-text">这几种，已经有人卡住了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%B0%E5%BA%95%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E5%8A%A8%E6%89%8B"><span class="toc-text">到底什么时候动手</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-text">参考</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E5%9C%A8%E6%9C%80%E5%90%8E"><span class="toc-text">写在最后</span></a></li></ol>
+  </div>
+  
+
+
+
+
+<div class="content content-post CENTER">
+   <!-- canvas 彩带 -->
+<canvas id="evanyou" width="1302" height="678" style="position: fixed;width: 100%;height: 100%;top: 0;left:0;z-index:-1;"></canvas>
+
+<div class="qrcode_container">
+  <a href="https://feinterview.poetries.top/" target="_blank" class="fe-guide-card">
+    <span class="fe-guide-badge">NEW</span>
+    <div class="fe-guide-card-inner">
+      <div class="fe-guide-icon">🚀</div>
+      <h4>前端系统进阶指南</h4>
+      <p class="fe-guide-desc">系统化学习前端知识</p>
+      <div class="fe-guide-arrow">→</div>
+    </div>
+  </a>
+  <div class="tencent_code">
+    <h4>关注公众号</h4> 
+    <img src="/images/gongzhonghao.webp" alt="公众号：前端进阶之旅">
+  </div> 
+</div>
+
+<article id="post-nextjs-17-removes-webpack-turbopack-migration" class="article article-type-post" itemprop="blogPost">
+  <header class="article-header" style="position:relative;">
+    <h1 class="post-title">Next.js 正式告别 Webpack，老项目怎么迁</h1>
+
+    <div class="article-meta">
+      <span>
+        <i class="icon-calendar"></i>
+        <span>2026.12.29</span>
+      </span>
+
+      
+        <span class="article-author">
+          <i class="icon-user"></i>
+          <span>Poetry</span>
+        </span>
+      
+
+      
+  <span class="article-category">
+    <i class="icon-list"></i>
+    <a class="article-category-link" href="/categories/Front-End/">Front-End</a>
+  </span>
+
+
+
+      
+
+      
+      <i class="fa fa-eye"></i> 
+        <span id="busuanzi_container_page_pv">
+           &nbsp热度 <span id="busuanzi_value_page_pv">
+           <i class="fa fa-spinner fa-spin"></i></span>℃
+        </span>
+      
+      
+       
+          <span class="post-count">
+            <i class="fa fa-file-word-o"></i>&nbsp
+            <span>字数统计 3.4k字</span>
+          </span>
+
+          <span class="post-count">
+            <i class="fa fa-columns"></i>&nbsp
+            <span>阅读时长 13分</span>
+          </span>
+      
+      
+    </div>
+
+    <i class="iconfont" id="toc-eye" style="display:inline-block;color:#b36619;position:absolute;top:20px;right:-11px;cursor:pointer;
+    font-size: 24px;">&#xe61c;</i>
+
+  </header>
+
+  <div class="article-content">
+    
+      <div id="container">
+        <blockquote>
+<p>文章首发于: <a href="https://feinterview.poetries.top/blog/nextjs-17-removes-webpack-turbopack-migration">https://feinterview.poetries.top/blog/nextjs-17-removes-webpack-turbopack-migration</a></p>
+</blockquote>
+<p><img src="https://s.poetries.top/uploads/2026/12/f7b8c59a5b9a27e1.jpg" alt="Next.js 正式告别 Webpack，老项目怎么迁"></p>
+<p><code>Next.js</code> 官宣了，2027 年初发布的 <code>Next.js 17</code> 会移除 <code>Webpack</code>，以后只剩 <code>Turbopack</code> 一个打包器。官方说近一个月里，<code>Next.js 16</code> 有 90.4% 的生产构建已经跑在它上面了。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/632d3dafa34aeba3.png" alt="官方统计，近一个月 Next.js 16 有 90.4% 的生产构建、91.0% 的开发会话在用 Turbopack"></p>
+<p>如果你的 <code>next.config.js</code> 里还躺着一段没人敢删的 <code>webpack()</code>，这次躲不过去了。</p>
+<p>先说结论。已经在 16 上、没加过 <code>--webpack</code> 也没写 <code>webpack()</code> 的，你早就换完了，什么都不用做。加了参数但没有自定义配置的，多半删掉就行。</p>
+<p>用了 <code>Webpack</code> 插件的要当心，<strong>最麻烦的情况是构建一路绿灯，结果却悄悄不对了</strong>，我在 demo 里就撞上了两回。</p>
+<p>下面有一个自查脚本，跑一下就知道你属于哪种。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/2a9c22ef7af5952b.jpg" alt="Next.js 官方公告，Next.js 17 将在 2027 年初把 Turbopack 作为唯一打包器并移除 webpack 支持"></p>
+<h2 id="谁最该着急？还在用-15-和更老版本的人"><a href="#谁最该着急？还在用-15-和更老版本的人" class="headerlink" title="谁最该着急？还在用 15 和更老版本的人"></a>谁最该着急？还在用 15 和更老版本的人</h2><p>按官方公告，<code>Next.js 16</code> 会在 17 发布后至少再维护 18 个月，一直到 2028 年底。所以已经在 16 上的项目，时间很充裕。</p>
+<p>急的是 <code>Next.js 15</code>。</p>
+<p>官方支持政策页写着，15 的安全更新只发到 2027 年 1 月 31 日，离现在就一个月。14 和更早的版本，已经列在不再支持那一栏了。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/a6be0d70f8f72ba8.png" alt="Next.js 官方支持政策页，Next.js 15 的安全更新只到 2027 年 1 月 31 日"></p>
+<p>而从 16 开始，<code>next build</code> 默认就用 <code>Turbopack</code>。你从 15 升上来，又留着 <code>webpack()</code> 配置，第一次构建就会报错。</p>
+<p>要我选，我会分两步走。先升到 16，构建命令带上 <code>--webpack</code>，打包器先不动，把安全更新接住。等升级稳了再换打包器，两件事混在一起，出了问题很难查。</p>
+<p>不过 16 本身也有破坏性改动，动手前先对一遍这几条。</p>
+<ul>
+<li><code>Node</code> 最低要 20.9</li>
+<li><code>params</code>、<code>cookies()</code>、<code>headers()</code> 这些不能再同步读，要加 <code>await</code></li>
+<li><code>next lint</code> 没了，<code>next build</code> 也不再顺带做检查，要单独跑 <code>ESLint</code></li>
+<li>用了并行路由的，每个插槽都要有 <code>default.js</code>，不然构建失败</li>
+</ul>
+<p>官方有自动升级命令 <code>npx @next/codemod@canary upgrade 16</code>，能改掉一部分，剩下的对着升级指南手动补。命令里写死 16，别用 <code>latest</code>，不然 17 发布后可能直接跳过去。它问要不要启用 <code>Turbopack</code> 时，先选否。</p>
+<h2 id="换过去到底快多少"><a href="#换过去到底快多少" class="headerlink" title="换过去到底快多少"></a>换过去到底快多少</h2><p>官方拿同时跑过两种打包器的项目做了对比，总构建时间的中位数，4 核机器少 70%，8 核少 75%，30 核最多少 85%。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/a759f6e6266b8ae9.png" alt="官方对比图，同样核数下 Turbopack 的总构建时间在 4 核、8 核、30 核机器上分别少 70%、75%、85%"></p>
+<p>这是官方自己的数据，我也跑了一遍。搭了个 61 页的项目，装上 <code>MUI</code>、<code>recharts</code>、<code>lodash-es</code> 这些常见依赖，两种打包器交替着各冷构建 8 次。机器是 12 核的 <code>M2 Pro</code>，跑的时候还开着别的程序。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/b09331f93a0833a9.jpg" alt="61 个页面冷构建 8 轮，webpack 中位数 14.9 秒，Turbopack 中位数 5.85 秒，其中第 3 轮 Turbopack 是 14.8 秒"></p>
+<p>中位数从 14.9 秒降到 5.85 秒，少了约 61%。</p>
+<p>图里第 3 轮有个 14.8 秒，我没删。那轮编译只花了 2.7 秒，多出来的时间在编译之外，具体原因我也没查出来。</p>
+<p>产物也小了一些，全站 <code>JS</code> 压缩后加起来从 557 KB 到 430 KB。不过这只是我这个 demo 的结果，你的项目得自己量。</p>
+<h2 id="先跑这个脚本，看你属于哪种"><a href="#先跑这个脚本，看你属于哪种" class="headerlink" title="先跑这个脚本，看你属于哪种"></a>先跑这个脚本，看你属于哪种</h2><p>先认两个词。<code>loader</code> 负责转换单个文件，比如把 <code>SVG</code> 变成组件，多半能接着用。插件能插手整个构建过程，只能找替代。脚本主要就是帮你分清这两样。</p>
+<p>光搜 <code>next.config.js</code> 不够。很多库会包一层你的配置，再偷偷塞个 <code>webpack()</code> 进去，你自己的文件里根本看不到。</p>
+<p>所以我让脚本去读 <code>Next.js</code> 算完之后的最终配置。在 <code>next.config</code> 所在的目录存成 <code>check-webpack.mjs</code>，执行 <code>node check-webpack.mjs</code>。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">import</span> fs <span class="keyword">from</span> <span class="string">&#x27;node:fs&#x27;</span></span><br><span class="line"><span class="keyword">import</span> path <span class="keyword">from</span> <span class="string">&#x27;node:path&#x27;</span></span><br><span class="line"><span class="keyword">import</span> &#123; createRequire &#125; <span class="keyword">from</span> <span class="string">&#x27;node:module&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> root = process.<span class="title function_">cwd</span>()</span><br><span class="line"><span class="keyword">const</span> <span class="built_in">require</span> = <span class="title function_">createRequire</span>(path.<span class="title function_">join</span>(root, <span class="string">&#x27;package.json&#x27;</span>))</span><br><span class="line"><span class="keyword">const</span> <span class="title function_">read</span> = (<span class="params">f</span>) =&gt; (fs.<span class="title function_">existsSync</span>(f) ? fs.<span class="title function_">readFileSync</span>(f, <span class="string">&#x27;utf8&#x27;</span>) : <span class="string">&#x27;&#x27;</span>)</span><br><span class="line"><span class="keyword">const</span> pkg = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(<span class="title function_">read</span>(<span class="string">&#x27;package.json&#x27;</span>))</span><br><span class="line"><span class="keyword">let</span> flagged = <span class="literal">false</span></span><br><span class="line"><span class="keyword">const</span> <span class="title function_">flag</span> = (<span class="params">msg</span>) =&gt; &#123; flagged = <span class="literal">true</span>; <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`[参数] <span class="subst">$&#123;msg&#125;</span>`</span>) &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 1. 脚本、CI、Dockerfile 里有没有写死 webpack</span></span><br><span class="line"><span class="keyword">const</span> ci = fs.<span class="title function_">existsSync</span>(<span class="string">&#x27;.github/workflows&#x27;</span>)</span><br><span class="line">  ? fs.<span class="title function_">readdirSync</span>(<span class="string">&#x27;.github/workflows&#x27;</span>).<span class="title function_">map</span>(<span class="function">(<span class="params">f</span>) =&gt;</span> <span class="string">`.github/workflows/<span class="subst">$&#123;f&#125;</span>`</span>)</span><br><span class="line">  : []</span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> [name, cmd] <span class="keyword">of</span> <span class="title class_">Object</span>.<span class="title function_">entries</span>(pkg.<span class="property">scripts</span> ?? &#123;&#125;))</span><br><span class="line">  <span class="keyword">if</span> (<span class="regexp">/--(custom-)?webpack\b/</span>.<span class="title function_">test</span>(cmd)) <span class="title function_">flag</span>(<span class="string">`scripts.<span class="subst">$&#123;name&#125;</span>: <span class="subst">$&#123;cmd&#125;</span>`</span>)</span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> f <span class="keyword">of</span> [...ci, <span class="string">&#x27;Dockerfile&#x27;</span>, <span class="string">&#x27;.gitlab-ci.yml&#x27;</span>, <span class="string">&#x27;server.js&#x27;</span>, <span class="string">&#x27;server.ts&#x27;</span>])</span><br><span class="line">  <span class="keyword">if</span> (<span class="regexp">/--(custom-)?webpack\b|webpack:\s*true/</span>.<span class="title function_">test</span>(<span class="title function_">read</span>(f))) <span class="title function_">flag</span>(f)</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 读最终配置，包装函数加的 webpack() 也能查到</span></span><br><span class="line"><span class="keyword">const</span> loadConfig = <span class="built_in">require</span>(<span class="string">&#x27;next/dist/server/config&#x27;</span>).<span class="property">default</span></span><br><span class="line"><span class="keyword">const</span> config = <span class="keyword">await</span> <span class="title function_">loadConfig</span>(<span class="string">&#x27;phase-production-build&#x27;</span>, root)</span><br><span class="line"><span class="keyword">const</span> hasWebpack = <span class="keyword">typeof</span> config.<span class="property">webpack</span> === <span class="string">&#x27;function&#x27;</span></span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`[配置] 最终配置里<span class="subst">$&#123;hasWebpack ? <span class="string">&#x27;有&#x27;</span> : <span class="string">&#x27;没有&#x27;</span>&#125;</span> webpack()`</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 列出配置文件里直接写的插件和 loader</span></span><br><span class="line"><span class="keyword">const</span> file = [<span class="string">&#x27;js&#x27;</span>, <span class="string">&#x27;mjs&#x27;</span>, <span class="string">&#x27;ts&#x27;</span>].<span class="title function_">map</span>(<span class="function">(<span class="params">e</span>) =&gt;</span> <span class="string">`next.config.<span class="subst">$&#123;e&#125;</span>`</span>).<span class="title function_">find</span>(<span class="function">(<span class="params">f</span>) =&gt;</span> fs.<span class="title function_">existsSync</span>(f))</span><br><span class="line"><span class="keyword">const</span> src = file ? <span class="title function_">read</span>(file) : <span class="string">&#x27;&#x27;</span></span><br><span class="line"><span class="keyword">const</span> plugins = [...src.<span class="title function_">matchAll</span>(<span class="regexp">/new\s+([\w.]*(?:Plugin|GenerateSW|InjectManifest))\b/g</span>)].<span class="title function_">map</span>(<span class="function">(<span class="params">m</span>) =&gt;</span> m[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">const</span> loaders = [...src.<span class="title function_">matchAll</span>(<span class="regexp">/[&#x27;&quot;]([@\w/-]*(?:-loader|svgr\/webpack))[&#x27;&quot;]/g</span>)].<span class="title function_">map</span>(<span class="function">(<span class="params">m</span>) =&gt;</span> m[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">if</span> (plugins.<span class="property">length</span>) <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`[插件] <span class="subst">$&#123;[...<span class="keyword">new</span> <span class="built_in">Set</span>(plugins)].join(<span class="string">&#x27;、&#x27;</span>)&#125;</span>`</span>)</span><br><span class="line"><span class="keyword">if</span> (hasWebpack &amp;&amp; loaders.<span class="property">length</span>) <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`[loader] <span class="subst">$&#123;[...<span class="keyword">new</span> <span class="built_in">Set</span>(loaders)].join(<span class="string">&#x27;、&#x27;</span>)&#125;</span>`</span>)</span><br><span class="line"></span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;结论：&#x27;</span> + (</span><br><span class="line">  !hasWebpack ? (flagged ? <span class="string">&#x27;删掉 --webpack 就能试&#x27;</span> : <span class="string">&#x27;没查到 webpack 依赖&#x27;</span>)</span><br><span class="line">    : plugins.<span class="property">length</span> ? <span class="string">&#x27;先给插件找替代&#x27;</span></span><br><span class="line">    : loaders.<span class="property">length</span> ? <span class="string">&#x27;搬 loader，再人工看一遍 webpack() 里还有什么&#x27;</span></span><br><span class="line">    : <span class="string">&#x27;没列出插件和 loader，先看 webpack() 或包装函数里写了什么&#x27;</span></span><br><span class="line">))</span><br></pre></td></tr></table></figure>
+
+<p>我拿两个 demo 跑了一遍，输出长这样。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/a75a8e9a6192f1ae.jpg" alt="自查脚本的真实输出，左边的项目删掉参数就能试，右边的项目有 DefinePlugin 和 CopyPlugin 要先找替代"></p>
+<p>用之前注意三点。</p>
+<ul>
+<li>它会真的执行你的 <code>next.config</code>，只在信得过的项目里跑</li>
+<li>包装函数内部用了哪些插件，它列不出来，看到「有 <code>webpack()</code>」却没列插件，得去翻那个库的文档</li>
+<li>它借用了 <code>Next.js</code> 的内部文件，我只在 16.5.3 上跑通过，别的版本不保证。<code>CI</code> 配置放在仓库根目录的 <code>monorepo</code>，那部分要自己搜</li>
+</ul>
+<!-- 插图位 决策流程图，跑脚本 → 没参数也没 webpack() → 不用动；只有参数 → 删 --webpack；有 webpack() 但没列出插件和 loader → 先查清它干了什么；有 webpack() 只有 loader/别名 → 搬到 turbopack 配置；有插件 → 查替代表 → 有替代就换，没替代就留在 Next.js 16（维护到 2028 年底） -->
+
+<h2 id="只有-webpack-的，删掉就行"><a href="#只有-webpack-的，删掉就行" class="headerlink" title="只有 --webpack 的，删掉就行"></a>只有 <code>--webpack</code> 的，删掉就行</h2><p>官方统计，还在用 <code>Webpack</code> 的开发会话里，超过一半没有任何自定义配置。大概率是当年图省事加了个参数，后来谁也没去动。</p>
+<p>这种最省心。升到 16.5，把脚本里的 <code>--webpack</code> 删掉，跑一次构建，日志第一行出现 <code>(Turbopack)</code> 就算换过来了。</p>
+<p><code>CI</code> 和 <code>Dockerfile</code> 里的也别漏。</p>
+<h2 id="报错提示里，藏着最容易踩的坑"><a href="#报错提示里，藏着最容易踩的坑" class="headerlink" title="报错提示里，藏着最容易踩的坑"></a>报错提示里，藏着最容易踩的坑</h2><p>有自定义配置的项目，直接删参数会看到这个。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/7c6f3c9f399d566c.jpg" alt="删掉 --webpack 后的报错，提示可以加一个空的 turbopack 配置来消除错误"></p>
+<p>注意最后几行，它说很多应用不用配置也能跑，加个空的 <code>turbopack: &#123;&#125;</code> 就能消掉报错。</p>
+<p>加了它，<code>Turbopack</code> 会直接忽略你的 <code>webpack()</code>，里面的插件一个都不会跑。</p>
+<p>有别名或 <code>loader</code> 的项目，忽略之后多半会接着报错，反而容易发现。最危险的是只用了插件的项目。</p>
+<p>我另外建了一个这样的 demo，只用 <code>CopyPlugin</code> 把离线缓存用的 <code>sw.js</code> 复制到 <code>public</code>，照提示加上空配置，结果是这样。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/8b4241dfedd4c806.png" alt="同一个项目，webpack 构建后 public 里有 sw.js，加了空 turbopack 配置后构建成功但 public 是空的，日志有删减"></p>
+<p>退出码是 0，文件没了。</p>
+<p>放到线上，新用户用不了离线功能，老用户可能一直停在旧缓存上，而 <code>CI</code> 从头到尾都不会红。</p>
+<p><code>GitHub</code> 上有个叫 <code>Disscount</code> 的项目，早就在仓库里记过这个风险，直接换回普通的 <code>next build</code>，会悄无声息地停止生成离线脚本。他们后来把这一步单独拎出来，放在构建之后跑，换了过去，也在开发环境验证过。作者记录的构建时间从 5 分 45 秒降到 2 分 39 秒，不过同一次还升级了 <code>React</code> 和 <code>Sentry</code>，不能全算在 <code>Turbopack</code> 头上。</p>
+<p>所以 <code>turbopack: &#123;&#125;</code> 只适合一种情况，你确认过 <code>webpack()</code> 里的东西全都不需要了。</p>
+<h2 id="配置怎么搬，直接看前后对比"><a href="#配置怎么搬，直接看前后对比" class="headerlink" title="配置怎么搬，直接看前后对比"></a>配置怎么搬，直接看前后对比</h2><p>回到前面报错的那个项目，它是比较典型的四件套，别名、<code>SVG</code> 转组件、注入版本号、复制文件。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 之前</span></span><br><span class="line"><span class="keyword">const</span> path = <span class="built_in">require</span>(<span class="string">&#x27;node:path&#x27;</span>)</span><br><span class="line"><span class="keyword">const</span> <span class="title class_">CopyPlugin</span> = <span class="built_in">require</span>(<span class="string">&#x27;copy-webpack-plugin&#x27;</span>)</span><br><span class="line"></span><br><span class="line"><span class="variable language_">module</span>.<span class="property">exports</span> = &#123;</span><br><span class="line">  <span class="title function_">webpack</span>(<span class="params">config, &#123; webpack, isServer &#125;</span>) &#123;</span><br><span class="line">    config.<span class="property">resolve</span>.<span class="property">alias</span>[<span class="string">&#x27;@icons&#x27;</span>] = path.<span class="title function_">resolve</span>(__dirname, <span class="string">&#x27;src/icons&#x27;</span>)</span><br><span class="line">    config.<span class="property">module</span>.<span class="property">rules</span>.<span class="title function_">push</span>(&#123; <span class="attr">test</span>: <span class="regexp">/\.svg$/</span>, <span class="attr">use</span>: [<span class="string">&#x27;@svgr/webpack&#x27;</span>] &#125;)</span><br><span class="line">    config.<span class="property">plugins</span>.<span class="title function_">push</span>(</span><br><span class="line">      <span class="keyword">new</span> webpack.<span class="title class_">DefinePlugin</span>(&#123; <span class="attr">__APP_VERSION__</span>: <span class="title class_">JSON</span>.<span class="title function_">stringify</span>(<span class="string">&#x27;1.4.0&#x27;</span>) &#125;)</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">if</span> (!isServer) &#123;</span><br><span class="line">      config.<span class="property">plugins</span>.<span class="title function_">push</span>(<span class="keyword">new</span> <span class="title class_">CopyPlugin</span>(&#123;</span><br><span class="line">        <span class="attr">patterns</span>: [&#123; <span class="attr">from</span>: <span class="string">&#x27;static/sw.js&#x27;</span>, <span class="attr">to</span>: path.<span class="title function_">resolve</span>(__dirname, <span class="string">&#x27;public/sw.js&#x27;</span>) &#125;],</span><br><span class="line">      &#125;))</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> config</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>搬完是这样，<code>sw.js</code> 直接放进 <code>public</code> 目录，不用再复制。要是它以前写在 <code>.gitignore</code> 里，记得移出来提交，不然 <code>CI</code> 上还是没有。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 之后</span></span><br><span class="line"><span class="variable language_">module</span>.<span class="property">exports</span> = &#123;</span><br><span class="line">  <span class="attr">compiler</span>: &#123;</span><br><span class="line">    <span class="attr">define</span>: &#123; <span class="attr">__APP_VERSION__</span>: <span class="string">&#x27;1.4.0&#x27;</span> &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="attr">turbopack</span>: &#123;</span><br><span class="line">    <span class="attr">resolveAlias</span>: &#123; <span class="string">&#x27;@icons/*&#x27;</span>: <span class="string">&#x27;./src/icons/*&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">rules</span>: &#123;</span><br><span class="line">      <span class="string">&#x27;*.svg&#x27;</span>: &#123;</span><br><span class="line">        <span class="attr">condition</span>: &#123; <span class="attr">not</span>: <span class="string">&#x27;foreign&#x27;</span> &#125;, <span class="comment">// 跳过 node_modules</span></span><br><span class="line">        <span class="attr">loaders</span>: [<span class="string">&#x27;@svgr/webpack&#x27;</span>],</span><br><span class="line">        <span class="attr">as</span>: <span class="string">&#x27;*.js&#x27;</span>,</span><br><span class="line">      &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>@svgr/webpack</code> 还是原来那个包，大部分 <code>loader</code> 都能这样接着用，前提是选项里没有函数和正则，这两种传不过去。别名要记得带 <code>/*</code>，不带的话只匹配 <code>@icons</code> 本身，<code>@icons/logo.svg</code> 会找不到。</p>
+<p>版本号那行藏着第二个坑。<code>DefinePlugin</code> 的习惯是给字符串套一层 <code>JSON.stringify</code>，搬到 <code>compiler.define</code> 时必须去掉。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/76519e5fb69d1789.png" alt="保留 JSON.stringify 时页面里的版本号多了一对引号，直接写值则正常，两次构建都成功"></p>
+<p>不去掉，构建照样成功，页面上的版本号会多一对引号。要是你注入的是接口地址，那请求地址就是错的。</p>
+<h2 id="常见插件换成什么"><a href="#常见插件换成什么" class="headerlink" title="常见插件换成什么"></a>常见插件换成什么</h2><p><code>Turbopack</code> 不支持 <code>Webpack</code> 的插件接口，官方迁移指南写得很明确。插件没法搬，只能找替代。</p>
+<p>说到这个，常见的我整理成了一张表，建议先存着。</p>
+<table>
+<thead>
+<tr>
+<th>你在用的</th>
+<th>换成</th>
+<th>留意</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DefinePlugin</code></td>
+<td><code>compiler.define</code></td>
+<td>去掉 <code>JSON.stringify</code>，数字和布尔值要 16.2.4 起</td>
+</tr>
+<tr>
+<td><code>CopyWebpackPlugin</code></td>
+<td>放进 <code>public</code>，或构建前用脚本复制</td>
+<td>检查线上地址能不能访问</td>
+</tr>
+<tr>
+<td><code>@next/bundle-analyzer</code></td>
+<td><code>next analyze</code>，16.4 起可用</td>
+<td>旧插件不再出报告</td>
+</tr>
+<tr>
+<td><code>ESLintWebpackPlugin</code></td>
+<td>在 <code>CI</code> 里单独跑 <code>ESLint</code></td>
+<td>别让检查跟着插件一起消失</td>
+</tr>
+<tr>
+<td><code>ProvidePlugin</code></td>
+<td>在文件里老实写 <code>import</code></td>
+<td>找全用到的地方</td>
+</tr>
+<tr>
+<td><code>@sentry/webpack-plugin</code></td>
+<td><code>@sentry/nextjs</code> 的 <code>withSentryConfig</code></td>
+<td>确认线上报错还能还原源码</td>
+</tr>
+<tr>
+<td><code>next-pwa</code>、<code>Workbox</code> 插件</td>
+<td>构建后单独跑一步 <code>Workbox</code></td>
+<td>实际断网试一次</td>
+</tr>
+<tr>
+<td><code>@serwist/next</code></td>
+<td><code>next build</code> 之后跑 <code>serwist build</code></td>
+<td>注册代码要自己写</td>
+</tr>
+<tr>
+<td><code>ts-loader</code></td>
+<td>普通用途直接删，用内置编译</td>
+<td>有自定义转换的要保留</td>
+</tr>
+<tr>
+<td><code>babel-loader</code></td>
+<td>直接删，项目里的 <code>Babel</code> 配置会自动识别</td>
+<td>确认自定义插件还在生效</td>
+</tr>
+<tr>
+<td><code>raw-loader</code></td>
+<td>规则里写 <code>type: &#39;text&#39;</code>，16.4 起可用</td>
+<td>老版本继续用，规则里加 <code>as: &#39;*.js&#39;</code></td>
+</tr>
+<tr>
+<td><code>resolve.fallback</code> 的 <code>fs: false</code></td>
+<td><code>resolveAlias</code> 里写 <code>fs: &#123; browser: false &#125;</code></td>
+<td>16.4 起可用</td>
+</tr>
+</tbody></table>
+<p>前三行我在 demo 里跑过。<code>@serwist/next</code> 那行参考了 <code>Disscount</code> 的做法，其余按官方指南整理，都还没逐个验。</p>
+<h2 id="这几种，已经有人卡住了"><a href="#这几种，已经有人卡住了" class="headerlink" title="这几种，已经有人卡住了"></a>这几种，已经有人卡住了</h2><p>官方开了个帖子，专门收集大家被什么卡住。目前三条回复，都挺具体。</p>
+<p><img src="https://s.poetries.top/uploads/2026/12/f650a43fbf4b78d8.jpg" alt="Next.js 官方讨论帖，开发者列出卡住迁移的插件，包括 webpack-subresource-integrity 和 StyleX 的插件"></p>
+<ul>
+<li>用 <code>Pages Router</code>，靠 <code>webpack-subresource-integrity</code> 给动态脚本加完整性校验的</li>
+<li>用 <code>StyleX</code> 专用插件抽样式的，换成走 <code>PostCSS</code> 的方案在大仓库里太慢，偶尔还会爆内存</li>
+<li>自己加了额外打包入口、还要和页面共享代码块的，这个项目还停在 13，仍在想办法升</li>
+</ul>
+<p>如果你已经在 16，又卡在类似的地方，先留着别硬搬。顺手去帖子里说一声，官方说会按这些反馈决定 17 之前先补什么。</p>
+<p>也别指望绕道 <code>Rspack</code>。它接入 <code>Next.js</code> 靠的正是 <code>Webpack</code> 这条通道，<code>Rspack</code> 仓库 12 月 23 日已经提了 PR 删掉 <code>Next.js</code> 接入指南，现在也合并了。</p>
+<p>留在 16 的话，继续用 <code>--webpack</code> 就行。想换更新的 <code>Webpack</code> 版本才需要 <code>--custom-webpack</code>，说实话这个我在最小项目上没跑通，原因也没查清，要用的话早点试。</p>
+<h2 id="到底什么时候动手"><a href="#到底什么时候动手" class="headerlink" title="到底什么时候动手"></a>到底什么时候动手</h2><table>
+<thead>
+<tr>
+<th>你的情况</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>15 或更早</td>
+<td>尽快先升到 16，15 的期限是 1 月 31 日，可以先带着 <code>--webpack</code></td>
+</tr>
+<tr>
+<td>16，没查到 <code>webpack</code> 依赖</td>
+<td>已经换完了，不用动</td>
+</tr>
+<tr>
+<td>16，只加了 <code>--webpack</code> 参数</td>
+<td>现在就删参数，出问题还能加回来</td>
+</tr>
+<tr>
+<td>16，只有别名和 <code>loader</code></td>
+<td>开个分支，照上面的对比搬</td>
+</tr>
+<tr>
+<td>16，有插件，表里能找到替代</td>
+<td>17 发布前逐个换，每换一个就验一次功能</td>
+</tr>
+<tr>
+<td>16，插件没有替代</td>
+<td>留在 16，最晚 2028 年底前解决</td>
+</tr>
+</tbody></table>
+<p>只要你打算动手，就先用 <code>next build --webpack</code> 留一份基线，把 <code>public</code> 里的文件和关键页面记下来。换的时候重新克隆一份代码再跑，别在原目录里接着构建，不然上次生成的 <code>sw.js</code> 还留在那儿，看着什么都没少。</p>
+<p>趁现在还在 16，两个打包器都能用，搬坏了随时能退。等到 17，这条退路就没了。</p>
+<p>官方迁移指南里也提醒，光构建通过不能证明运行起来一样。我的理解更直接一点。</p>
+<p><strong>构建变绿只能证明代码能编译，证明不了插件替你干的活还在。</strong></p>
+<p>所以回到那段没人敢删的 <code>webpack()</code>，这周先把脚本跑了，至少知道它到底在干什么。</p>
+<h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul>
+<li><a href="https://nextjs.org/blog/deprecating-webpack-support-as-nextjs-moves-to-turbopack">Next.js 官方公告：Deprecating webpack support</a></li>
+<li><a href="https://nextjs.org/docs/app/guides/migrating/turbopack">Next.js 迁移指南：Migrating from webpack to Turbopack</a></li>
+<li><a href="https://nextjs.org/docs/app/guides/upgrading/version-16">Next.js 16 升级指南</a></li>
+<li><a href="https://nextjs.org/support-policy">Next.js 支持政策</a></li>
+<li><a href="https://nextjs.org/docs/app/guides/custom-webpack">Next.js 文档：使用自己安装的 webpack</a></li>
+<li><a href="https://github.com/vercel/next.js/discussions/103420">官方讨论帖：What’s blocking you?</a></li>
+<li><a href="https://github.com/web-infra-dev/rspack/pull/18054">Rspack PR：移除 Next.js 接入指南</a></li>
+<li><a href="https://github.com/OffCrazyFreak/Disscount/issues/195">Disscount 项目 issue #195</a></li>
+</ul>
+<!-- PROMO:START -->
+
+<hr>
+<h2 id="写在最后"><a href="#写在最后" class="headerlink" title="写在最后"></a>写在最后</h2><p>如果觉得这篇内容对你有帮助，我想请你帮我 2 个小忙：</p>
+<ul>
+<li>关注「<strong>程序员poetry</strong>」公众号，每天分享 AI 编程实战：新工具实测、踩坑记录和能直接抄的配置</li>
+<li>订阅「<strong>AI 编程日报</strong>」<a href="https://feinterview.poetries.top/ai-monitor">feinterview.poetries.top&#x2F;ai-monitor</a>，每天 5 分钟跟上 AI 编程圈的大事</li>
+</ul>
+<!-- PROMO:END -->
+
+      </div>
+    
+  </div>
+
+</article>
+
+<!-- <button class="assist-btn2 circle" id="assist_btn2" title="点亮屏幕" style="left: 27px; top: 152px;">
+  <i class="iconfont" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button>
+<button class="assist-btn1 circle" id="assist_btn1" title="关闭屏幕亮度" style="left: 27px; top: 152px;">
+  <i class="iconfont toc-title" style="display:inline-block;color:red;width:20px;height:20px;">&#xe61d;</i>
+</button> -->
+
+
+<script src="//cdn.bootcss.com/jquery/3.1.1/jquery.min.js"></script>	
+
+<script src="https://my.openwrite.cn/js/readmore.js" type="text/javascript"></script>
+<script>
+  function getCookie(key) {
+    if (document.cookie.length > 0) {
+      var start = document.cookie.indexOf(key + "=");
+      if (start !== -1) {
+        start = start + key.length + 1;
+        var end = document.cookie.indexOf(";", start);
+        if (end === -1) end = document.cookie.length;
+        return unescape(document.cookie.substring(start, end));
+      }
+    }
+    return "";
+  }
+  const feToken = getCookie('fe-token');
+  const btw = new BTWPlugin();
+  console.log('ft', feToken)
+  if(!feToken) {
+    btw.init({
+      id: "container",
+      blogId: "22699-1592137983091-414",
+      name: "前端进阶之旅",
+      qrcode: "https://s.poetries.top/uploads/2025/09/0359871bf58e4c40.png",
+      keyword: "3a3b3c",
+    });
+  }
+</script>
+
+<script type="text/javascript">
+
+// white theme
+var body = {color: "#555", background: "#000"};
+var a_tag = {color: "#222"};
+var header = { background: "#222"};
+var logo_line_i = {background: "#222"};
+// var post_code = {background: "#eee", color: "#222"};
+
+function switch_theme() {
+ $("body").css(body);
+ $("a:not('.links-of-author-item a, .site-state-item a, .site-state-posts a, .feed-link a, .motion-element a, .post-tags a, .show-commit-cls a, #donate_board a')").css(a_tag);
+ $(".header, .footer").css(header);
+ $(".logo-line-before i, .logo-line-after i").css(logo_line_i);
+ //$(".post code").css(post_code);
+ $("#idhyt-surprise-ball #idhyt-surprise-ball-animation .drag").css(a_tag);
+ $(".post-title-link, .posts-expand .post-meta, .post-comments-count, .disqus-comment-count, .post-category a, .post-nav-next a, .post-nav-item a").css(a_tag);
+ 
+ // $("code").css({color: '#c5c8c6', background: '#1d1f21'});
+ //$("#assist_btn1").hide(1500);
+}
+
+$(function () {
+$("#assist_btn2").css("display","none");
+ $("#assist_btn1").click(function() {
+     switch_theme();
+$("div#toc.toc-article").css({
+ "background":"#eaeaea",
+ "opacity":1
+});
+$(".toc-article ol").show();
+$("#toc.toc-article .toc-title").css("color","#a98602");
+$("#assist_btn1").css("display","none");
+$("#assist_btn2").css("display","block");
+ });
+$("#assist_btn2").click(function() {
+$("#assist_btn2").css("display","none");
+$("#assist_btn1").css("display","block");
+$("body").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+     $(".header, .footer").css("background","url(http://www.miaov.com/static/ie/images/news/bg.png)")
+$(".toc-article ol").toggle(1000);
+ });
+});
+
+
+//背景随机
+
+var Y, O, E, L, B, C, T, z, N, S, A, I;
+!function() {
+var e = function() {
+for (O.clearRect(0, 0, L, B), T = [{
+x: 0,
+y: .7 * B + C
+}, {
+x: 0,
+y: .7 * B - C
+}]; T[1].x < L + C;) t(T[0], T[1])
+}, t = function(e, t) {
+O.beginPath(), O.moveTo(e.x, e.y), O.lineTo(t.x, t.y);
+var n = t.x + (2 * I() - .25) * C,
+ r = a(t.y);
+O.lineTo(n, r), O.closePath(), N -= S / -50, O.fillStyle = "#" + (127 * A(N) + 128 << 16 | 127 * A(N + S / 3) + 128 << 8 | 127 * A(N + S / 3 * 2) + 128).toString(16), O.fill(), T[0] = T[1], T[1] = {
+ x: n,
+ y: r
+}
+}, a = function n(e) {
+var t = e + (2 * I() - 1.1) * C;
+return t > B || t < 0 ? n(e) : t
+};
+Y = document.getElementById("evanyou"), O = Y.getContext("2d"), E = window.devicePixelRatio || 1, L = window.innerWidth, B = window.innerHeight, C = 90, z = Math, N = 0, S = 2 * z.PI, A = z.cos, I = z.random, Y.width = L * E, Y.height = B * E, O.scale(E, E), O.globalAlpha = .6, document.onclick = e, document.ontouchstart = e, e()
+}()
+
+   
+$("#toc-eye").click(function(){
+$("#toc.toc-article").toggle(1000);
+});
+
+</script>
+
+
+   
+  <div class="text-center donation">
+    <div class="inner-donation">
+      <span class="btn-donation">支持一下</span>
+      <div class="donation-body">
+        <div class="tip text-center">扫一扫，支持poetries</div>
+        <ul>
+        
+          <li class="item">
+            
+              <span>微信扫一扫</span>
+            
+            <img src="/images/weixin.jpg" alt="">
+          </li>
+        
+          <li class="item">
+            
+              <span>支付宝扫一扫</span>
+            
+            <img src="/images/zhifubao.jpg" alt="">
+          </li>
+        
+        </ul>
+      </div>
+    </div>
+  </div>
+
+
+   
+  <div class="box-prev-next clearfix">
+    <a class="show pull-left" href="/2026/12/28/open-ui-interactions/">
+        <i class="icon icon-angle-left"></i>
+    </a>
+    <a class="hide pull-right" href="/">
+        <i class="icon icon-angle-right"></i>
+    </a>
+  </div>
+
+
+
+
+</div>
+
+
+  <a id="backTop" class="back-top">
+    <i class="icon-angle-up"></i>
+  </a>
+
+
+
+
+  <div class="modal" id="modal">
+  <span id="cover" class="cover hide"></span>
+  <div id="modal-dialog" class="modal-dialog hide-dialog">
+    <div class="modal-header">
+      <span id="close" class="btn-close">关闭</span>
+    </div>
+    <hr>
+    <div class="modal-body">
+      <ul class="list-toolbox">
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/archives/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              博客
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/categories/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              分类
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/tags/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              标签
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/search/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              搜索
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/link/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              友链
+            </a>
+          </li>
+        
+          <li class="item-toolbox">
+            <a
+              class="CIRCLE"
+              href="/about/"
+              rel="noopener noreferrer"
+              target="_self"
+              >
+              关于
+            </a>
+          </li>
+        
+      </ul>
+
+    </div>
+  </div>
+</div>
+
+
+
+  
+      <div class="fexo-comments comments-post">
+    
+
+    
+
+    
+    
+
+    
+
+    
+    
+
+    
+
+<!-- Gitalk评论插件通用代码 -->
+<div id="gitalk-container"></div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+<script src="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+<script>
+const gitalk = new Gitalk({
+  clientID: '5567a2c4abb858009d96',
+  clientSecret: 'b9039ec056cf5c2346b3cdb63308a28c163f91e5',
+  repo: 'poetries.github.io',
+  owner: 'poetries',
+  // 在这里设置一下截取前50个字符串, 这是因为 github 对 label 的长度有了要求, 如果超过
+  // 50个字符串则会报错.
+  // id: location.pathname.split('/').pop().substring(0, 49),
+  id: location.pathname,
+  admin: ['poetries'],
+  // facebook-like distraction free mode
+  distractionFreeMode: false
+})
+gitalk.render('gitalk-container')
+</script>
+<!-- Gitalk代码结束 -->
+
+
+
+  </div>
+
+  
+
+  <script type="text/javascript">
+  function loadScript(url, callback) {
+    var script = document.createElement('script')
+    script.type = 'text/javascript';
+
+    if (script.readyState) { //IE
+      script.onreadystatechange = function() {
+        if (script.readyState == 'loaded' ||
+          script.readyState == 'complete') {
+          script.onreadystatechange = null;
+          callback();
+        }
+      };
+    } else { //Others
+      script.onload = function() {
+        callback();
+      };
+    }
+
+    script.src = url;
+    document.getElementsByTagName('head')[0].appendChild(script);
+  }
+
+  window.onload = function() {
+    loadScript('/js/bundle.js?235683', function() {
+      // load success
+    });
+  }
+</script>
+
+
+  <!-- 页面点击小红心 -->
+  <script type="text/javascript" src="/js/clicklove.js"></script>
+ 
+  
+</body>
+</html>
